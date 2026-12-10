@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Version de test uniquement : autorise le HTTP sans chiffrement TLS pour joindre le relais local
+    (http://10.0.2.2:8080 depuis l'émulateur, ou l'adresse du PC en Wi-Fi depuis un vrai téléphone).
+    Le contenu reste chiffré de bout en bout ; seul le transport n'est pas en HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,12 +1,22 @@
 package eu.parentalcontrol.core.crypto
 
 /**
- * Chiffrement de bout en bout entre l'appareil de l'enfant et celui du parent.
- * Les clés publiques sont échangées à l'appairage ; le serveur relais ne voit que du chiffré.
+ * Chiffrement de bout en bout entre les téléphones d'une famille (enfant et parents).
+ * Le relais ne voit que du chiffré : il ne sait ni le type d'alerte, ni le contenu d'un message.
  *
- * Implémentation prévue : HPKE (RFC 9180) via Google Tink. À valider par l'architecture.
+ * Chaque envoi est chiffré pour UN appareil destinataire et signé par l'expéditeur, ce qui empêche
+ * le serveur de fabriquer une fausse alerte. [context] lie le message à l'expéditeur et au destinataire
+ * (voir [MessageContext]) : un message détourné vers un autre appareil ne s'ouvre pas.
  */
 interface EndToEndCipher {
-    fun seal(plaintext: ByteArray, recipientPublicKey: ByteArray): ByteArray
-    fun open(ciphertext: ByteArray): ByteArray
+    fun seal(plaintext: ByteArray, recipient: PublicIdentity, context: ByteArray): ByteArray
+
+    /** Lève [SecurityException] si la signature ne correspond pas à [sender] ou si le contexte diffère. */
+    fun open(sealed: ByteArray, sender: PublicIdentity, context: ByteArray): ByteArray
+}
+
+/** Contexte lié à chaque message : version du protocole, appareil expéditeur, appareil destinataire. */
+object MessageContext {
+    fun of(fromDeviceId: String, toDeviceId: String): ByteArray =
+        "pc-e2e-v1|$fromDeviceId|$toDeviceId".encodeToByteArray()
 }

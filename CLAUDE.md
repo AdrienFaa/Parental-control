@@ -53,18 +53,37 @@ Un seul projet Gradle, **deux applis** (choix d'Adrien du 10/12/2026) :
 app-child/        Appli Enfant : consentement, câblage capture -> analyse -> alerte (ChildApp)
 app-parent/       Appli Parent : liste des alertes (données de démo pour l'instant)
 core/model/       Kotlin pur. Alert, AlertCategory, Severity, SourceApp, CapturedText, PrivacyPolicy
-core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), EndToEndCipher (interface)
-core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
+core/crypto/      Kotlin pur. EvidenceVault, DeviceKeys + TinkEndToEndCipher (HPKE + Ed25519), PairingFingerprint
+core/sync/        Kotlin pur. Protocole du relais (api/), HttpRelayApi, ParentLink, ChildLink, FamilyMessage,
+                  StoredEvidenceVault
+core/sync-android/ Bibliothèque Android. KeystoreSecureStorage (chiffré par l'Android Keystore), RelaySettings, SyncLoop
 core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
 child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
 child/detection/  Kotlin pur. TextClassifier, DetectionPipeline, AnchorClassifier (IA), KeywordClassifier
                   (repli), LazyTextClassifier, BpeTokenizer, OnnxScoringModel, ModelTextClassifier (futur)
+server/           Kotlin/Ktor. Relais aveugle local (SQLite), voir server/README.md
 ml/               Python. Export du détecteur IA, phrases de référence, jeu d'évaluation (voir ml/README.md)
 ```
 
 Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (implémenté par
 `ChildApp`) → `DetectionPipeline` → si gravité ≥ seuil : `Alert` + message déclencheur dans `EvidenceVault`
-→ (à faire) `AlertTransport` vers le parent.
+→ `ChildLink.publishAlert` : chiffré pour chaque téléphone parent → relais → `ParentLink.sync` côté parent.
+
+### Relais et appairage
+
+- Relais aveugle (`server/`) : il ne voit que des identifiants aléatoires, des clés publiques et des paquets
+  chiffrés, effacés à la lecture ou après 30 jours. MVP : tourne sur le PC d'Adrien (`./gradlew :server:run`),
+  l'émulateur le joint par `http://10.0.2.2:8080`. Aucun hébergement payant avant décision d'Adrien.
+- Seul le parent a un compte (e-mail + code à 6 chiffres, affiché dans la console du serveur en local).
+  L'enfant n'a pas de compte : appairage par code à 6 chiffres ou QR (`PairingCode`), puis nombre de
+  vérification identique sur les deux écrans (`PairingFingerprint`), confirmé par le parent.
+- Chaque paquet est chiffré HPKE pour un appareil et signé Ed25519 par l'expéditeur, lié au couple
+  expéditeur/destinataire (`MessageContext`) et complété à une taille fixe pour ne pas trahir la catégorie.
+- Chat MVP sans champ libre : `ChatRequest(promptId)` du parent, `ChatReply(replyIndex)` de l'enfant.
+- `core/crypto` et `core/sync` ne dépendent de Tink qu'en `compileOnly` ; Android reçoit `tink-android`
+  via `core/sync-android`.
+- Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), envoi réel
+  des e-mails, second téléphone parent, déploiement UE.
 
 Principes :
 
@@ -96,8 +115,8 @@ Principes :
 
 ## Hypothèses en attente de validation
 
-- Relais serveur hébergé en UE pour l'appairage et le transport des alertes chiffrées (pas encore codé).
-- Chiffrement de bout en bout prévu en HPKE via Google Tink ; coffre local avec clé Android Keystore.
+- Hébergement du relais en UE (Scaleway Paris envisagé) : plus tard, le MVP tourne en local.
+- Pas de confidentialité persistante (forward secrecy) au MVP : rotation des clés à prévoir.
 - Français seul au départ. Android 8 (API 26) minimum.
 - Pas d'injection de dépendances pour l'instant (câblage manuel dans `ChildApp`).
 
@@ -112,6 +131,7 @@ AGP 9.5, JDK 17, compileSdk 37.2, targetSdk 36. Versions centralisées dans `gra
 ./gradlew test                                  # tous les tests unitaires
 ./gradlew :child:detection:test                 # tests d'un module
 ./gradlew assembleDebug                         # APK debug des deux applis
+./gradlew :server:run                           # relais local sur http://127.0.0.1:8080 (Windows : gradlew.bat)
 
 # Détecteur IA (Python 3.12+, voir ml/README.md)
 python ml/export_embedding.py --out build/ml     # modèle, ancres, golden, évaluation, mesures

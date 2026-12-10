@@ -23,5 +23,9 @@ include(":core:model")
 include(":core:ui")
 include(":core:crypto")
 include(":core:sync")
+include(":core:sync-android")
 include(":child:capture")
 include(":child:detection")
+
+// Relais local (MVP) : tourne sur le PC de développement, déployable plus tard en UE.
+include(":server")
