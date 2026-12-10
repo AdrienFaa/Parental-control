@@ -18,9 +18,15 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            // APK de test du prototype IA : ONNX Runtime pèse ~40 Mo par architecture.
+            // arm64 = téléphones réels, x86_64 = émulateur.
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -47,6 +53,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Prototype IA : seulement dans le build debug tant que le modèle n'est pas entraîné.
+    debugImplementation(libs.onnxruntime.android)
 
     testImplementation(libs.junit)
+
+    // Test sur appareil/émulateur du prototype IA (workflow « Prototype IA »).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit)
 }

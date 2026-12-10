@@ -1,0 +1,103 @@
+name: Prototype IA
+
+# Exporte le modèle de détection (mmBERT-small, ONNX int8), vérifie que le code Kotlin
+# donne exactement les mêmes résultats qu'en Python (JVM puis émulateur Android),
+# mesure la latence et publie l'APK Enfant de test (écran « Mesure IA (test) »).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ml/**"
+      - "child/detection/**"
+      - "app-child/**"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/ml-prototype.yml"
+
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ML_ARTIFACTS_DIR: ${{ github.workspace }}/build/ml
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances Python
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+          pip install -r ml/requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-mmbert-small-v1
+
+      - name: Export du modèle et mesures CPU
+        working-directory: ml
+        run: python export_onnx.py --out "$ML_ARTIFACTS_DIR" --prune latin
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Tests Kotlin, dont la conformité avec le modèle exporté
+        run: ./gradlew :child:detection:test --stacktrace
+
+      - name: APK Enfant de test avec le modèle
+        run: |
+          mkdir -p app-child/src/debug/assets/ml
+          cp "$ML_ARTIFACTS_DIR"/{detector.onnx,tokenizer.bin,tokenizer-golden.tsv,classifier-golden.tsv} app-child/src/debug/assets/ml/
+          ./gradlew :app-child:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-enfant-prototype-ia
+          path: app-child/build/outputs/apk/debug/app-child-debug.apk
+          retention-days: 14
+
+      - name: Activer KVM pour l'émulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test sur émulateur Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            adb logcat -c
+            ./gradlew :app-child:connectedDebugAndroidTest --stacktrace || (cat app-child/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 300 '*:E'; exit 1)
+            adb logcat -d -s ModelBenchmark:I | grep ModelBenchmark > "$ML_ARTIFACTS_DIR/emulator-benchmark.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-tests-emulateur
+          path: app-child/build/reports/androidTests/
+          retention-days: 7
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "## Prototype IA : mmBERT-small int8 (non entraîné)"
+            echo '```json'
+            cat "$ML_ARTIFACTS_DIR/detector-meta.json" 2>/dev/null || echo "export absent"
+            echo '```'
+            echo "### Émulateur x86_64 (indicatif, pas un vrai téléphone)"
+            echo '```'
+            cat "$ML_ARTIFACTS_DIR/emulator-benchmark.txt" 2>/dev/null || echo "pas de mesure"
+            echo '```'
+            echo "APK de test : artefact **apk-enfant-prototype-ia**, puis ouvrir l'appli « Mesure IA (test) »."
+          } >> "$GITHUB_STEP_SUMMARY"

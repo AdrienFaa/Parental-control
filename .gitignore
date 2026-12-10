@@ -11,3 +11,7 @@ captures/
 *.keystore
 *.jks
 google-services.json
+
+# Modèle IA généré par ml/export_onnx.py (trop gros pour Git)
+app-child/src/debug/assets/ml/
+__pycache__/
