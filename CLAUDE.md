@@ -83,7 +83,7 @@ Principes :
 ## Stack et versions
 
 Kotlin (intégré à AGP 9, pas de plugin `kotlin-android`), Jetpack Compose + Material 3, Gradle 9.6,
-AGP 9.5, JDK 17, compileSdk/targetSdk 36. Versions centralisées dans `gradle/libs.versions.toml`.
+AGP 9.5, JDK 17, compileSdk 37, targetSdk 36. Versions centralisées dans `gradle/libs.versions.toml`.
 
 ## Commandes
 

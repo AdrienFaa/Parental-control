@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "eu.parentalcontrol.parent"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "eu.parentalcontrol.parent"
