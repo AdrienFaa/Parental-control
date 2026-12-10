@@ -1,6 +1,15 @@
 package eu.parentalcontrol.child
 
 import android.app.Application
+import eu.parentalcontrol.child.capture.InstalledBrowsersWatcher
+import eu.parentalcontrol.child.detection.InstalledBrowser
+import eu.parentalcontrol.child.detection.UnmonitoredBrowsers
+import eu.parentalcontrol.core.model.AlertCategory
+import eu.parentalcontrol.core.model.MonitoringSettings
+import eu.parentalcontrol.core.model.Severity
+import eu.parentalcontrol.core.model.SourceApp
+import eu.parentalcontrol.core.sync.SecureStorage
+import java.time.Instant
 import eu.parentalcontrol.child.capture.CaptureSink
 import eu.parentalcontrol.child.capture.CaptureSinkProvider
 import android.util.Log
@@ -54,6 +63,50 @@ class ChildApp : Application(), CaptureSinkProvider {
         super.onCreate()
         // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
         ChildServices.repository(this)
+        // Navigateurs non surveillés : contrôle au démarrage, puis à chaque installation d'appli.
+        browsersWatcher.watchInstalls { analysisExecutor.execute(::checkBrowsers) }
+        analysisExecutor.execute(::checkBrowsers)
+    }
+
+    private val browsersWatcher by lazy { InstalledBrowsersWatcher(this) }
+
+    // Noms de paquets des navigateurs déjà signalés (aucun texte de l'enfant).
+    private val browserStore: SecureStorage by lazy { KeystoreSecureStorage(this, "child_browsers") }
+
+    /** Réglages choisis par le parent pour cet enfant (applis et sujets activés). */
+    private fun settings(): MonitoringSettings = ChildServices.repository(this).state.value.settings
+
+    /** Signale une fois au parent chaque navigateur installé que l'appli ne sait pas lire. */
+    private fun checkBrowsers() {
+        val installed = runCatching { browsersWatcher.installedBrowsers() }.getOrElse { return }
+            .map { (pkg, label) -> InstalledBrowser(pkg, label) }
+        val reported = browserStore.read(REPORTED_BROWSERS)?.split('\n')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+        val found = UnmonitoredBrowsers.toReport(installed, reported, packageName)
+        if (found.isEmpty()) return
+        browserStore.write(REPORTED_BROWSERS, (reported + found.map { it.packageName }).joinToString("\n"))
+        if (AlertCategory.UNMONITORED_BROWSER !in settings().categories) return
+        found.forEach { browser ->
+            sendAlert(
+                Alert(
+                    id = UUID.randomUUID().toString(),
+                    childId = LOCAL_CHILD_ID,
+                    category = AlertCategory.UNMONITORED_BROWSER,
+                    severity = Severity.HIGH,
+                    source = SourceApp.OTHER_BROWSER,
+                    detectedAt = Instant.now(),
+                    evidenceAvailable = false,
+                    appName = browser.label,
+                ),
+            )
+        }
+    }
+
+    private fun sendAlert(alert: Alert) {
+        synchronized(pendingAlerts) { pendingAlerts += alert }
+        // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
+        // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
+        childLink.publishAlert(alert)
+        (ChildServices.repository(this) as? RelayChildRepository)?.recordAlertSent(alert)
     }
 
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.
@@ -64,9 +117,13 @@ class ChildApp : Application(), CaptureSinkProvider {
 
     override val captureSink = CaptureSink { captured ->
         analysisExecutor.execute {
+            // Appli désactivée par le parent pour cet enfant : rien n'est analysé.
+            val settings = settings()
+            if (captured.source !in settings.apps) return@execute
             // Navigateurs : finding.evidence est la recherche ou le site, pas l'adresse complète.
             val finding = pipeline.analyze(captured) ?: return@execute
             val candidate = finding.candidate
+            if (candidate.category !in settings.categories) return@execute
             val alert = Alert(
                 id = UUID.randomUUID().toString(),
                 childId = LOCAL_CHILD_ID,
@@ -79,11 +136,7 @@ class ChildApp : Application(), CaptureSinkProvider {
             )
             // Seul le message déclencheur (ou la recherche) est conservé, pour « Voir le message ».
             evidenceVault.store(alert.id, finding.evidence, candidate.detectedAt)
-            synchronized(pendingAlerts) { pendingAlerts += alert }
-            // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
-            // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
-            childLink.publishAlert(alert)
-            (ChildServices.repository(this) as? RelayChildRepository)?.recordAlertSent(alert)
+            sendAlert(alert)
         }
     }
 
@@ -92,5 +145,6 @@ class ChildApp : Application(), CaptureSinkProvider {
 
         // Identifiant local : le parent rattache l'alerte à l'appareil qui l'a envoyée.
         const val LOCAL_CHILD_ID = "local-child"
+        const val REPORTED_BROWSERS = "reported"
     }
 }

@@ -24,6 +24,8 @@ sealed interface FamilyMessage {
         val evidenceAvailable: Boolean,
         /** Envoyé ou reçu par l'enfant (OUTGOING, INCOMING, UNKNOWN) : sert au texte de la demande pré-écrite. */
         val direction: String = "UNKNOWN",
+        /** Nom de l'appli installée (alerte « navigateur non surveillé »), sinon null. */
+        val appName: String? = null,
     ) : FamilyMessage
 
     /** Parent -> enfant : « Voir le message ». */

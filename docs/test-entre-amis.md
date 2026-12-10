@@ -56,6 +56,9 @@ Le serveur sur votre PC (`server/README.md`) reste utile pour tester avec l'ému
 >   un message inquiétant inventé (par exemple sur le harcèlement).
 > - Ou, dans Chrome (même en navigation privée), Samsung Internet, Firefox, Edge, Opera ou Brave,
 >   valider une recherche inquiétante. L'alerte part une fois la recherche validée, pas pendant la frappe.
+>   Même chose avec la recherche de l'appli YouTube.
+> - Installer un navigateur que l'appli ne lit pas (par exemple DuckDuckGo) : le parent reçoit
+>   « Navigateur non surveillé ».
 > - Le parent reçoit une alerte : type, gravité, appli, heure. Il peut demander à **voir le message**
 >   ou envoyer une demande pré-écrite **« En discuter »**, à laquelle l'enfant répond d'un bouton.
 >

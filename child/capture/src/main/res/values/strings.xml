@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accessibility_service_label">Protection des messages</string>
-    <string name="accessibility_service_description">Analyse sur ce téléphone les messages reçus et envoyés dans WhatsApp, Instagram, Snapchat et TikTok, ainsi que les recherches et adresses de sites validées dans Chrome, Samsung Internet, Firefox, Edge, Opera et Brave (navigation privée comprise, jamais le contenu des pages), pour prévenir tes parents uniquement en cas de danger grave (harcèlement, menaces, idées suicidaires, contenu sexuel, drogues, haine et racisme). Les messages et recherches ne quittent pas ton téléphone et ne sont pas enregistrés.</string>
+    <string name="accessibility_service_description">Analyse sur ce téléphone les messages reçus et envoyés dans WhatsApp, Instagram, Snapchat et TikTok, ainsi que les recherches validées dans YouTube et les recherches et adresses de sites validées dans Chrome, Samsung Internet, Firefox, Edge, Opera et Brave (navigation privée comprise, jamais le contenu des pages), pour prévenir tes parents uniquement en cas de danger grave (harcèlement, menaces, idées suicidaires, contenu sexuel, drogues, haine et racisme). Les messages et recherches ne quittent pas ton téléphone et ne sont pas enregistrés.</string>
 </resources>

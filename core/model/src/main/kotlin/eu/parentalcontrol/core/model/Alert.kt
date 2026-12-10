@@ -22,6 +22,8 @@ data class Alert(
      * Sert au message pré-écrit du chat (« un message que tu as envoyé… »). Ne contient aucun texte.
      */
     val direction: Direction = Direction.UNKNOWN,
+    /** Nom de l'appli installée, pour l'alerte « navigateur non surveillé » (ex. « Tor Browser »). Jamais un texte capté. */
+    val appName: String? = null,
 )
 
 object PrivacyPolicy {

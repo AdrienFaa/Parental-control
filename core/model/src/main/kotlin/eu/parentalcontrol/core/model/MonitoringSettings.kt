@@ -18,7 +18,7 @@ enum class NotificationMode { IMMEDIATE, EVENING_DIGEST }
  */
 data class MonitoringSettings(
     val categories: Set<AlertCategory> = AlertCategory.entries.toSet(),
-    val apps: Set<SourceApp> = SourceApp.entries.toSet(),
+    val apps: Set<SourceApp> = SourceApp.monitored.toSet(),
     val sensitivity: Sensitivity = Sensitivity.CRITICAL_AND_WATCH,
     val notificationMode: NotificationMode = NotificationMode.IMMEDIATE,
     /** « Pas de bruit la nuit » : de 22 h à 7 h, sauf alerte grave. */
@@ -28,7 +28,7 @@ data class MonitoringSettings(
 ) {
     /** true si cette alerte doit être montrée au parent avec ces réglages. */
     fun accepts(alert: Alert): Boolean =
-        alert.category in categories && alert.source in apps && alert.severity >= sensitivity.minSeverity
+        alert.category in categories && (alert.source in apps || !alert.source.isMonitored) && alert.severity >= sensitivity.minSeverity
 
     fun withCategory(category: AlertCategory, enabled: Boolean) =
         copy(categories = if (enabled) categories + category else categories - category)

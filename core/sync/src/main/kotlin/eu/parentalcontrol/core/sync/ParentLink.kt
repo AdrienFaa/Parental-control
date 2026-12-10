@@ -241,6 +241,7 @@ class ParentLink(
         val detectedAtEpochSeconds: Long,
         val evidenceAvailable: Boolean,
         val direction: String = "UNKNOWN",
+        val appName: String? = null,
     ) {
         /** null si l'alerte vient d'une version plus récente de l'appli Enfant (catégorie inconnue ici). */
         fun toAlert(): Alert? = runCatching {
@@ -249,16 +250,17 @@ class ParentLink(
                 childId = childDeviceId,
                 category = AlertCategory.valueOf(category),
                 severity = Severity.valueOf(severity),
-                source = SourceApp.valueOf(source),
+                source = SourceApp.fromName(source) ?: return null,
                 detectedAt = Instant.ofEpochSecond(detectedAtEpochSeconds),
                 evidenceAvailable = evidenceAvailable,
                 direction = runCatching { Direction.valueOf(direction) }.getOrDefault(Direction.UNKNOWN),
+                appName = appName,
             )
         }.getOrNull()
 
         companion object {
             fun from(childDeviceId: String, n: FamilyMessage.AlertNotice) =
-                StoredAlert(n.alertId, childDeviceId, n.category, n.severity, n.source, n.detectedAtEpochSeconds, n.evidenceAvailable, n.direction)
+                StoredAlert(n.alertId, childDeviceId, n.category, n.severity, n.source, n.detectedAtEpochSeconds, n.evidenceAvailable, n.direction, n.appName)
         }
     }
 
