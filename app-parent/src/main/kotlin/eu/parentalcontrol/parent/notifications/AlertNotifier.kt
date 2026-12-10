@@ -118,7 +118,7 @@ class AlertNotifier(private val context: Context) {
         NotificationManagerCompat.from(context).notify(alertId.hashCode(), notification)
     }
 
-    private fun shortView(content: AlertNotificationContent): RemoteViews {
+    internal fun shortView(content: AlertNotificationContent): RemoteViews {
         val root = RemoteViews(context.packageName, R.layout.notification_alerts_short)
         root.setTextViewText(R.id.title, content.title)
         root.removeAllViews(R.id.groups)
@@ -132,7 +132,7 @@ class AlertNotifier(private val context: Context) {
         return root
     }
 
-    private fun expandedView(content: AlertNotificationContent): RemoteViews {
+    internal fun expandedView(content: AlertNotificationContent): RemoteViews {
         val root = RemoteViews(context.packageName, R.layout.notification_alerts_expanded)
         root.setTextViewText(R.id.title, content.title)
         root.removeAllViews(R.id.rows)
