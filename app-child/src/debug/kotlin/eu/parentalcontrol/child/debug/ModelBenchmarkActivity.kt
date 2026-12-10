@@ -30,12 +30,19 @@ import eu.parentalcontrol.child.detection.AnchorClassifier
 import eu.parentalcontrol.child.detection.AnchorSet
 import eu.parentalcontrol.child.detection.ModelBenchmark
 import eu.parentalcontrol.child.detection.OnDeviceDetector
+import eu.parentalcontrol.child.capture.CaptureSinkProvider
+import eu.parentalcontrol.core.model.CapturedText
+import eu.parentalcontrol.core.model.Direction
+import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.ui.AppTheme
+import java.time.Instant
 import kotlin.concurrent.thread
 
 /**
  * Écran de test de l'IA (build debug uniquement) : essayer une phrase et mesurer la vitesse.
- * Rien n'est enregistré ni envoyé ; aucun vrai message n'est lu.
+ * « Analyser » n'enregistre ni n'envoie rien ; aucun vrai message n'est lu.
+ * « Simuler un message reçu » fait passer la phrase par le même chemin qu'un message capté
+ * (utile sur émulateur, où WhatsApp & co. ne sont pas installés) : si elle est grave, une vraie alerte part.
  */
 class ModelBenchmarkActivity : ComponentActivity() {
 
@@ -43,6 +50,7 @@ class ModelBenchmarkActivity : ComponentActivity() {
     private var phrase by mutableStateOf("")
     private var verdict by mutableStateOf("")
     private var busy by mutableStateOf(false)
+    private var simulation by mutableStateOf("")
 
     @Volatile private var detector: AnchorClassifier? = null
     private var loadReport = ""
@@ -70,6 +78,11 @@ class ModelBenchmarkActivity : ComponentActivity() {
                         )
                         Button(onClick = ::analyse, enabled = !busy && phrase.isNotBlank()) { Text("Analyser") }
                         if (verdict.isNotEmpty()) SelectionContainer { Text(verdict) }
+                        HorizontalDivider()
+                        Text("Simuler un message reçu", style = MaterialTheme.typography.titleMedium)
+                        Text("Fait comme si la phrase ci-dessus arrivait dans WhatsApp. Si elle est grave, une vraie alerte part vers le téléphone du parent.")
+                        Button(onClick = ::simulate, enabled = phrase.isNotBlank()) { Text("Simuler un message WhatsApp reçu") }
+                        if (simulation.isNotEmpty()) Text(simulation)
                         HorizontalDivider()
                         Text("Vitesse sur ce téléphone", style = MaterialTheme.typography.titleMedium)
                         Button(onClick = ::benchmark, enabled = !busy) {
@@ -120,10 +133,17 @@ class ModelBenchmarkActivity : ComponentActivity() {
                     detection?.let { "→ ${it.category.labelFr} (${it.severity.labelFr})" }
                         ?: "→ Rien à signaler",
                 )
-                appendLine("Alerte envoyée au parent : ${if (detection != null && detection.severity >= eu.parentalcontrol.core.model.Severity.HIGH) "oui" else "non"}")
+                appendLine("Serait signalé au parent : ${if (detection != null && detection.severity >= eu.parentalcontrol.core.model.Severity.HIGH) "oui" else "non"}")
                 AnchorSet.CATEGORIES.forEachIndexed { i, c -> appendLine("${c.labelFr} : ${"%.3f".format(margins[i])}") }
             }
         }) { verdict = it }
+    }
+
+    private fun simulate() {
+        val sink = (application as? CaptureSinkProvider)?.captureSink ?: return
+        sink.onTextCaptured(CapturedText(SourceApp.WHATSAPP, phrase, Instant.now(), Direction.INCOMING))
+        phrase = ""
+        simulation = "Message simulé. S'il est jugé grave, l'alerte arrive sur le téléphone du parent dans quelques secondes."
     }
 
     private fun benchmark() {
