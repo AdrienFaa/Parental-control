@@ -47,11 +47,17 @@ jobs:
           scw version
           # Projet : secret SCW_PROJECT_ID, sinon le projet par défaut de la clé d'API.
           if [ -z "$SCW_DEFAULT_PROJECT_ID" ]; then
-            SCW_DEFAULT_PROJECT_ID=$(scw iam api-key get "$SCW_ACCESS_KEY" -o json | jq -r .default_project_id)
+            # Une variable vide est refusée par la ligne de commande : on la retire pour cet appel.
+            SCW_DEFAULT_PROJECT_ID=$(env -u SCW_DEFAULT_PROJECT_ID scw iam api-key get "$SCW_ACCESS_KEY" -o json | jq -r '.default_project_id // empty')
+            if [ -z "$SCW_DEFAULT_PROJECT_ID" ]; then
+              echo "::error::Projet Scaleway introuvable : ajoutez le secret SCW_PROJECT_ID (voir docs/serveur-scaleway.md)"; exit 1
+            fi
             echo "Projet pris sur la clé d'API : $SCW_DEFAULT_PROJECT_ID"
+            export SCW_DEFAULT_PROJECT_ID
             echo "SCW_DEFAULT_PROJECT_ID=$SCW_DEFAULT_PROJECT_ID" >> "$GITHUB_ENV"
           fi
-          ORG=$(scw account project get project-id="$SCW_DEFAULT_PROJECT_ID" -o json | jq -r .organization_id)
+          ORG=$(scw account project get project-id="$SCW_DEFAULT_PROJECT_ID" -o json | jq -r '.organization_id // empty')
+          if [ -z "$ORG" ]; then echo "::error::Organisation Scaleway introuvable pour ce projet"; exit 1; fi
           echo "SCW_DEFAULT_ORGANIZATION_ID=$ORG" >> "$GITHUB_ENV"
 
       # ---------------------------------------------------------------- Suppression

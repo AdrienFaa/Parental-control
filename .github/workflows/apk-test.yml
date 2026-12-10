@@ -35,7 +35,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/scaleway/scaleway-cli/master/scripts/get.sh | sh
           if [ -z "$SCW_DEFAULT_PROJECT_ID" ]; then
-            export SCW_DEFAULT_PROJECT_ID=$(scw iam api-key get "$SCW_ACCESS_KEY" -o json | jq -r .default_project_id)
+            export SCW_DEFAULT_PROJECT_ID=$(env -u SCW_DEFAULT_PROJECT_ID scw iam api-key get "$SCW_ACCESS_KEY" -o json | jq -r ".default_project_id // empty")
           fi
           IP=$(scw instance server list name=relais -o json | jq -r '.[0].public_ip.address // .[0].public_ips[0].address // empty')
           [ -n "$IP" ] || { echo "::error::Aucun serveur Scaleway : lancer d'abord « Serveur Scaleway »"; exit 1; }
