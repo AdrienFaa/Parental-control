@@ -159,6 +159,8 @@ jobs:
             q DOMAIN "$DOMAIN"
             q IMAGE "$IMAGE"
             q REGISTRY_PASSWORD "$PULL_KEY"
+            # Compte de test (serveur de test uniquement) : code fixe, aucun e-mail envoyé.
+            q RELAY_DEMO_LOGIN "test@mistercharles.test:123456"
             if [ -n "$SMTP_USER" ]; then
               q SMTP_HOST "${SMTP_HOST:-smtp.gmail.com}"
               q SMTP_PORT "${SMTP_PORT:-587}"
