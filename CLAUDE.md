@@ -19,13 +19,14 @@ Dans le MVP :
 
 - **Alertes graves uniquement**, par gravité : suicide ou automutilation (gravité maximale),
   harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool.
-- **Sources** : SMS, et WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
+- **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
   Clavier personnalisé prévu plus tard en complément.
 - **Appli Enfant** : installation, consentement, explication claire de ce qui est analysé.
 - **Appli Parent** : profil de l'enfant, liste des alertes (type, gravité, appli, heure),
   notification immédiate, bouton « Voir le message ».
 
-Hors MVP (ne pas développer sans décision d'Adrien) : planning et limites de temps d'écran,
+Hors MVP (ne pas développer sans décision d'Adrien) : **SMS** (retirés le 10/12/2026 : Google Play
+refuse les permissions SMS pour le contrôle parental), planning et limites de temps d'écran,
 détection d'images, localisation, autres catégories (dépression, body shaming, radicalisation…),
 Discord/Messenger/LINE, iOS et web, volet école, abonnement payant.
 
@@ -55,11 +56,11 @@ core/model/       Kotlin pur. Alert, AlertCategory, Severity, SourceApp, Capture
 core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), EndToEndCipher (interface)
 core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
 core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
-child/capture/    Bibliothèque Android. MessagingAccessibilityService, SmsReceiver, CaptureSink
+child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
 child/detection/  Kotlin pur. TextClassifier, KeywordClassifier (provisoire), DetectionPipeline
 ```
 
-Flux côté enfant : `MessagingAccessibilityService` / `SmsReceiver` → `CaptureSink` (implémenté par
+Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (implémenté par
 `ChildApp`) → `DetectionPipeline` → si gravité ≥ seuil : `Alert` + message déclencheur dans `EvidenceVault`
 → (à faire) `AlertTransport` vers le parent.
 
@@ -68,7 +69,7 @@ Principes :
 - La logique métier va dans des **modules Kotlin purs** (`core/*`, `child/detection`), testables sans Android.
   Les modules Android restent minces.
 - `app-parent` ne dépend jamais de `child/*` : l'appli Parent ne doit pas embarquer le code de capture
-  ni demander les permissions accessibilité/SMS.
+  ni demander les permission d'accessibilité.
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
 - `KeywordClassifier` est un **bouchon** pour faire tourner la chaîne. Le vrai modèle IA (sur appareil,
   hors ligne, choix en cours) implémentera `TextClassifier`.
@@ -100,7 +101,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance `test assembleDebug` sur
 - Travailler sur une branche, jamais directement sur `main`. Demander à Adrien avant de pousser ou d'ouvrir une PR.
 - Écrire des tests pour toute logique dans les modules Kotlin purs.
 - Textes d'interface en français, tutoiement côté enfant, vouvoiement neutre ou impersonnel côté parent.
-- Risques à garder en tête : validation Play Store de l'accessibilité et des SMS, faux positifs
+- Risques à garder en tête : validation Play Store de l'accessibilité, faux positifs
   (ils détruisent la confiance), fragilité de la lecture d'écran des applis tierces, RGPD et mineurs
   (à faire valider par un juriste).
 - Ne pas ajouter de SDK tiers d'analytics, de publicité ou de crash reporting qui pourrait voir du contenu.

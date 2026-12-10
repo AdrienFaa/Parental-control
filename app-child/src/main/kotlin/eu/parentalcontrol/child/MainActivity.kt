@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
 /**
  * Écran d'information et de consentement de l'enfant.
  * Exigence produit et Play Store : expliquer clairement ce qui est analysé AVANT d'activer l'accessibilité.
- * TODO : demande de la permission SMS, état du service, appairage avec le téléphone parent.
+ * TODO : état du service, appairage avec le téléphone parent.
  */
 @Composable
 private fun ConsentScreen(onEnableProtection: () -> Unit) {
@@ -53,7 +53,7 @@ private fun ConsentScreen(onEnableProtection: () -> Unit) {
         ) {
             Text("Ce que fait cette appli", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Elle lit les messages de WhatsApp, Instagram, Snapchat, TikTok et tes SMS, " +
+                "Elle lit les messages de WhatsApp, Instagram, Snapchat et TikTok, " +
                     "directement sur ce téléphone, pour repérer un danger grave : harcèlement, menaces, " +
                     "idées suicidaires, contenu sexuel, drogues.",
             )

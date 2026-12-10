@@ -1,11 +1,10 @@
 package eu.parentalcontrol.core.model
 
 /**
- * Applications surveillées dans le MVP.
- * [packageName] est null pour les SMS, captés par un BroadcastReceiver et non par l'accessibilité.
+ * Applications surveillées dans le MVP, lues via l'accessibilité.
+ * Les SMS sont hors MVP (décision d'Adrien du 10/12/2026 : politique Play Store sur les SMS).
  */
-enum class SourceApp(val labelFr: String, val packageName: String?) {
-    SMS("SMS", null),
+enum class SourceApp(val labelFr: String, val packageName: String) {
     WHATSAPP("WhatsApp", "com.whatsapp"),
     INSTAGRAM("Instagram", "com.instagram.android"),
     SNAPCHAT("Snapchat", "com.snapchat.android"),
@@ -14,6 +13,6 @@ enum class SourceApp(val labelFr: String, val packageName: String?) {
 
     companion object {
         fun fromPackage(packageName: String?): SourceApp? =
-            entries.firstOrNull { it.packageName != null && it.packageName == packageName }
+            entries.firstOrNull { it.packageName == packageName }
     }
 }
