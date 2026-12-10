@@ -36,6 +36,10 @@ android {
         compose = true
     }
 
+    // Configuration Firebase (notifications Google seulement), commune aux deux applis : firebase/google-services.json.
+    // Fichier absent = pas de notifications Google, l'appli attend ses messages en direct.
+    sourceSets.getByName("main").assets.directories.add(rootProject.file("firebase").path)
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

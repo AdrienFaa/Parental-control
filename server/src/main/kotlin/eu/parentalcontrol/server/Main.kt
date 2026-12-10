@@ -17,7 +17,10 @@ fun main() {
     val config = RelayConfig.fromEnvironment()
     val store = RelayStore.open(config.databasePath)
     val mailer = config.smtp?.let(::SmtpMailer) ?: ConsoleMailer()
-    val service = RelayService(store, config, mailer, LoggingPushNotifier())
+    val push: PushNotifier = config.fcmServiceAccountJson
+        ?.let { json -> FcmPushNotifier(FcmServiceAccount.parse(json), onInvalidToken = { store.clearPushToken(it) }) }
+        ?: LoggingPushNotifier()
+    val service = RelayService(store, config, mailer, push)
 
     val server = embeddedServer(CIO, host = config.host, port = config.port) {
         relayModule(service)
@@ -37,6 +40,11 @@ fun main() {
         log.info("Codes de connexion envoyés par e-mail via {}. Ctrl+C pour arrêter.", config.smtp.host)
     } else {
         log.info("Les codes de connexion s'affichent ici (pas d'envoi d'e-mail configuré). Ctrl+C pour arrêter.")
+    }
+    if (push is FcmPushNotifier) {
+        log.info("Notifications Google (FCM) actives : signal de réveil sans contenu.")
+    } else {
+        log.info("Notifications Google (FCM) non configurées : les applis attendent leurs messages en direct.")
     }
     server.start(wait = true)
 }

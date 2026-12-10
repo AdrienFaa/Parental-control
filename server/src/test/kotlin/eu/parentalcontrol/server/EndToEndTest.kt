@@ -37,6 +37,7 @@ import kotlin.test.assertTrue
  */
 class EndToEndTest {
     private val lastCode = AtomicReference<String>()
+    private val woken = java.util.concurrent.CopyOnWriteArrayList<String>()
     private lateinit var store: RelayStore
     private lateinit var service: RelayService
     private lateinit var server: EmbeddedServer<*, *>
@@ -45,7 +46,7 @@ class EndToEndTest {
     @BeforeTest
     fun start() {
         store = RelayStore.inMemory()
-        service = RelayService(store, RelayConfig(), { _, code -> lastCode.set(code) }, { })
+        service = RelayService(store, RelayConfig(), { _, code -> lastCode.set(code) }, { woken += it })
         server = embeddedServer(CIO, host = "127.0.0.1", port = 0) { relayModule(service) }.start(wait = false)
         val port = runBlocking { server.engine.resolvedConnectors().first().port }
         api = HttpRelayApi("http://127.0.0.1:$port")
@@ -118,6 +119,35 @@ class EndToEndTest {
 
         // Tout a été lu : le serveur n'a plus rien en stock.
         assertEquals(0, store.countQueued(childId))
+    }
+
+    @Test
+    fun `un message réveille le téléphone destinataire par son jeton de notification`() {
+        val parent = loggedInParent()
+        val child = ChildLink(api, InMemorySecureStorage(), InMemoryEvidenceVault())
+        pair(parent, child)
+        assertTrue(parent.registerPushToken("jeton-parent"), "le relais annonce les signaux de réveil")
+        assertTrue(child.registerPushToken("jeton-enfant"))
+
+        child.publishAlert(alert("a1"))
+        assertEquals(listOf("jeton-parent"), woken)
+
+        // Jeton oublié : plus de signal (le téléphone reste en attente en direct).
+        assertFalse(parent.registerPushToken(null))
+        child.publishAlert(alert("a2"))
+        assertEquals(listOf("jeton-parent"), woken)
+    }
+
+    @Test
+    fun `un jeton de notification ne réveille qu'un seul appareil`() {
+        val parent = loggedInParent()
+        val child = ChildLink(api, InMemorySecureStorage(), InMemoryEvidenceVault())
+        val childId = pair(parent, child)
+        child.registerPushToken("même-jeton")
+        parent.registerPushToken("même-jeton")
+        assertNull(store.device(childId)!!.pushToken)
+        store.clearPushToken("même-jeton")
+        assertTrue(store.devices(store.device(childId)!!.accountId).all { it.pushToken == null })
     }
 
     @Test

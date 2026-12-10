@@ -25,7 +25,8 @@ interface RelayApi {
 
     fun me(token: String): DeviceDto
     fun removeDevice(token: String, deviceId: String)
-    fun setPushToken(token: String, pushToken: String?)
+    /** Enregistre le jeton FCM de l'appareil (null = l'oublier). Vrai si le relais envoie bien les signaux. */
+    fun setPushToken(token: String, pushToken: String?): Boolean
     fun deleteAccount(token: String)
 
     fun send(token: String, messages: List<OutgoingEnvelope>): List<String>

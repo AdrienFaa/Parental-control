@@ -62,6 +62,10 @@ data class DeviceListResponse(val devices: List<DeviceDto>)
 @Serializable
 data class PushTokenRequest(val pushToken: String?)
 
+/** [pushEnabled] : le relais envoie bien les signaux de réveil (FCM configuré côté serveur). */
+@Serializable
+data class PushTokenResponse(val pushEnabled: Boolean = false)
+
 @Serializable
 data class OutgoingEnvelope(val to: String, val payload: String)
 

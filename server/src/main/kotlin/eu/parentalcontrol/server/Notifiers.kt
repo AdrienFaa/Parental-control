@@ -28,15 +28,19 @@ class ConsoleMailer : LoginCodeMailer {
 
 /**
  * Signal de réveil sans contenu (« tu as du courrier ») vers un appareil.
- * En production : Firebase Cloud Messaging, message vide haute priorité. En local : rien, les applis
- * ouvertes attendent leurs messages en direct (long polling).
+ * Avec un compte de service Firebase : [FcmPushNotifier], message vide haute priorité. Sinon : rien, les
+ * applis ouvertes attendent leurs messages en direct (long polling).
  */
 fun interface PushNotifier {
     fun wake(pushToken: String)
+
+    /** Vrai si le signal part vraiment : les applis peuvent alors arrêter d'attendre en direct en arrière-plan. */
+    val isEnabled: Boolean get() = true
 }
 
 class LoggingPushNotifier : PushNotifier {
     private val log = LoggerFactory.getLogger("Push")
+    override val isEnabled get() = false
 
     override fun wake(pushToken: String) {
         log.debug("Signal de réveil (simulé) vers un appareil")
