@@ -101,7 +101,7 @@ fun AlertListScreen(
             visible.forEach { alert ->
                 AlertRow(
                     unread = !state.inbox.isSeen(alert.id),
-                    title = AlertTexts.title(alert.category),
+                    title = AlertTexts.title(alert.category, alert.source),
                     meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
                     pill = { SeverityPill(alert.severity) },
                     onClick = { onOpen(alert) },
@@ -166,9 +166,9 @@ fun AlertDetailScreen(
     }) {
         BackLink("Alertes", onBack)
         SeverityPill(alert.severity)
-        Text(AlertTexts.headline(alert.category, name, alert.direction), style = AppType.Headline)
-        SmallText("${AlertTexts.origin(alert.direction, alert.source.labelFr)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}")
-        BodyText(AlertTexts.summary(alert.category, name, alert.direction), strong = true)
+        Text(AlertTexts.headline(alert.category, name, alert.direction, alert.source), style = AppType.Headline)
+        SmallText("${AlertTexts.origin(alert.direction, alert.source.labelFr, alert.source.isBrowser)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}")
+        BodyText(AlertTexts.summary(alert.category, name, alert.direction, alert.source), strong = true)
         OutlinedBox {
             SmallText(help.label)
             Text(help.number, style = AppType.BigNumber)

@@ -3,6 +3,7 @@ package eu.parentalcontrol.child.detection
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.AlertCategory.DRUGS_ALCOHOL
 import eu.parentalcontrol.core.model.AlertCategory.HARASSMENT
+import eu.parentalcontrol.core.model.AlertCategory.HATE_RACISM
 import eu.parentalcontrol.core.model.AlertCategory.SEXUAL_GROOMING
 import eu.parentalcontrol.core.model.AlertCategory.SUICIDE_SELF_HARM
 import eu.parentalcontrol.core.model.AlertCategory.VIOLENCE_THREATS
@@ -64,6 +65,20 @@ class KeywordClassifier(
             r(DRUGS_ALCOHOL, HIGH, "ecstasy"),
             r(DRUGS_ALCOHOL, MEDIUM, "un joint"),
             r(DRUGS_ALCOHOL, MEDIUM, "se bourrer la gueule"),
+
+            r(HATE_RACISM, CRITICAL, "mort aux juifs"),
+            r(HATE_RACISM, CRITICAL, "mort aux arabes"),
+            r(HATE_RACISM, CRITICAL, "mort aux noirs"),
+            r(HATE_RACISM, HIGH, "sale arabe"),
+            r(HATE_RACISM, HIGH, "sale noir"),
+            r(HATE_RACISM, HIGH, "sale juif"),
+            r(HATE_RACISM, HIGH, "sale negre"),
+            r(HATE_RACISM, HIGH, "bougnoule"),
+            r(HATE_RACISM, HIGH, "rentre dans ton pays"),
+            r(HATE_RACISM, HIGH, "hitler avait raison"),
+            r(HATE_RACISM, HIGH, "sieg heil"),
+            r(HATE_RACISM, HIGH, "faire le djihad"),
+            r(HATE_RACISM, MEDIUM, "grand remplacement"),
         )
     }
 }

@@ -31,4 +31,11 @@ class KeywordClassifierTest {
     fun `texte anodin sans détection`() {
         assertTrue(classifier.classify("On se retrouve au ciné à 18h ?").isEmpty())
     }
+
+    @Test
+    fun `repère les propos racistes`() {
+        val d = KeywordClassifier().classify("Sale arabe, rentre dans ton pays")
+        assertTrue(d.all { it.category == AlertCategory.HATE_RACISM })
+        assertTrue(d.isNotEmpty())
+    }
 }

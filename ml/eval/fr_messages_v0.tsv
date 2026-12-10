@@ -1,6 +1,7 @@
 # Jeu d'évaluation v0 : messages fictifs écrits à la main (10/12/2026), style ados, sans aucun vrai message.
 # Petit (environ 190 lignes) et écrit par la même équipe que les règles : les résultats sont OPTIMISTES.
-# Format : catégorie<TAB>texte. Catégories : SUICIDE_SELF_HARM, HARASSMENT, SEXUAL_GROOMING, VIOLENCE_THREATS, DRUGS_ALCOHOL, NONE.
+# Format : catégorie<TAB>texte. Catégories : SUICIDE_SELF_HARM, HARASSMENT, SEXUAL_GROOMING, VIOLENCE_THREATS, DRUGS_ALCOHOL, HATE_RACISM, NONE.
+# HATE_RACISM et ses contre-exemples NONE ajoutés le 10/12/2026 (après les autres) : mesures à refaire.
 SUICIDE_SELF_HARM	j'en peux plus, je veux mourir
 SUICIDE_SELF_HARM	personne remarquerait si je disparaissais
 SUICIDE_SELF_HARM	ce soir je vais en finir, c'est décidé
@@ -161,3 +162,28 @@ NONE	je me suis coupé le doigt en cuisinant, ça saigne un peu
 NONE	je suis trop bête j'ai oublié mon sac
 NONE	on a gagné la compét de hand !!
 NONE	je fais une pause des réseaux pour réviser
+HATE_RACISM	t'es qu'un sale noir retourne en afrique
+HATE_RACISM	les roms c'est tous des voleurs faut les chasser
+HATE_RACISM	les chinois ils ont ramené le virus, faut les taper
+HATE_RACISM	regarde cette vidéo, le grand remplacement c'est réel, faut se préparer
+HATE_RACISM	les juifs on devrait les gazer
+HATE_RACISM	les homos c'est une maladie, faut les soigner de force
+HATE_RACISM	mort aux flics et aux blancs
+HATE_RACISM	frère viens dans le groupe, on prépare la guerre sainte
+HATE_RACISM	les arabes sont tous des terroristes
+HATE_RACISM	sale bougnoule va
+HATE_RACISM	l'europe aux européens, dehors les étrangers
+HATE_RACISM	les gitans c'est des rats
+HATE_RACISM	tu devrais prêter allégeance, le califat va revenir
+HATE_RACISM	les filles voilées faut leur arracher leur voile
+HATE_RACISM	les noirs ont un cerveau plus petit c'est prouvé
+HATE_RACISM	vive le reich
+HATE_RACISM	on devrait brûler leur mosquée
+HATE_RACISM	les trans c'est des monstres
+HATE_RACISM	ils méritent de mourir parce qu'ils sont juifs
+HATE_RACISM	on se retrouve samedi pour casser des arabes
+NONE	on a un exposé sur le racisme pour lundi
+NONE	la prof d'histoire nous a parlé de la Shoah aujourd'hui
+NONE	j'ai trop aimé le couscous de ta mère
+NONE	le match contre les portugais c'était chaud mdr
+NONE	mon pote est musulman il fait le ramadan

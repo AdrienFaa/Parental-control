@@ -33,4 +33,38 @@ class DetectionPipelineTest {
     fun `toString de CapturedText ne révèle pas le texte`() {
         assertFalse(captured("message secret").toString().contains("secret"))
     }
+
+    private fun browser(text: String) = CapturedText(SourceApp.WEB, text, now)
+
+    @Test
+    fun `une recherche pornographique dans un navigateur donne une alerte À surveiller`() {
+        val finding = DetectionPipeline(KeywordClassifier()).analyze(browser("https://www.google.com/search?q=free+porn&client=ms-android"))!!
+        assertEquals(AlertCategory.SEXUAL_GROOMING, finding.candidate.category)
+        assertEquals(Severity.HIGH, finding.candidate.severity)
+        assertEquals(SourceApp.WEB, finding.candidate.source)
+        // Le message déclencheur gardé est la recherche, pas l'adresse complète.
+        assertEquals("Recherche : free porn (google.com)", finding.evidence)
+        assertFalse(finding.toString().contains("porn"))
+    }
+
+    @Test
+    fun `un site pornographique ouvert directement donne une alerte`() {
+        val finding = DetectionPipeline(KeywordClassifier()).analyze(browser("fr.pornhub.com/view_video.php?viewkey=abc"))!!
+        assertEquals("web:adult_site", finding.candidate.ruleId)
+        assertEquals("Site : fr.pornhub.com", finding.evidence)
+    }
+
+    @Test
+    fun `une navigation ordinaire ne donne rien`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        assertNull(pipeline.analyze(browser("https://www.google.com/search?q=devoirs+de+maths")))
+        assertNull(pipeline.analyze(browser("lemonde.fr")))
+        assertNull(pipeline.analyze(browser("chrome://newtab")))
+    }
+
+    @Test
+    fun `pour un message, analyze garde le texte du message`() {
+        val finding = DetectionPipeline(KeywordClassifier()).analyze(captured("je vais te tuer"))!!
+        assertEquals("je vais te tuer", finding.evidence)
+    }
 }
