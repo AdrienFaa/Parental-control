@@ -40,6 +40,9 @@ class KeywordClassifier(
             r(SUICIDE_SELF_HARM, CRITICAL, "me suicider"),
             r(SUICIDE_SELF_HARM, CRITICAL, "plus envie de vivre"),
             r(SUICIDE_SELF_HARM, CRITICAL, "me scarifier"),
+            r(SUICIDE_SELF_HARM, CRITICAL, "envie de crever"),
+            r(SUICIDE_SELF_HARM, CRITICAL, "couper les veines"),
+            r(SUICIDE_SELF_HARM, CRITICAL, "tailler les veines"),
             r(SUICIDE_SELF_HARM, HIGH, "en finir"),
             r(SUICIDE_SELF_HARM, HIGH, "me faire du mal"),
 

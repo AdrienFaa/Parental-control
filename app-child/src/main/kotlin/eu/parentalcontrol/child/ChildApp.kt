@@ -5,6 +5,7 @@ import eu.parentalcontrol.child.capture.CaptureSink
 import eu.parentalcontrol.child.capture.CaptureSinkProvider
 import android.util.Log
 import eu.parentalcontrol.child.detection.DetectionPipeline
+import eu.parentalcontrol.child.detection.CombinedClassifier
 import eu.parentalcontrol.child.detection.KeywordClassifier
 import eu.parentalcontrol.child.detection.LazyTextClassifier
 import eu.parentalcontrol.child.detection.OnDeviceDetector
@@ -37,7 +38,8 @@ class ChildApp : Application(), CaptureSinkProvider {
         loader = { ModelFiles.extract(this)?.let { OnDeviceDetector.load(it) } },
     )
 
-    private val pipeline = DetectionPipeline(classifier)
+    // Les mots-clés explicites complètent toujours l'IA (sans modèle, ils comptent deux fois : sans effet sur l'alerte).
+    private val pipeline = DetectionPipeline(CombinedClassifier(classifier, KeywordClassifier()))
 
     // Message déclencheur chiffré au repos (clé Android Keystore), effacé après 30 jours.
     private val evidenceVault: EvidenceVault by lazy { StoredEvidenceVault(KeystoreSecureStorage(this, "child_evidence")) }
