@@ -3,8 +3,8 @@ package eu.parentalcontrol.parent
 import android.app.Application
 import eu.parentalcontrol.core.presentation.Delivery
 import eu.parentalcontrol.core.presentation.NotificationPolicy
-import eu.parentalcontrol.parent.data.DemoParentRepository
 import eu.parentalcontrol.parent.data.ParentRepository
+import eu.parentalcontrol.parent.data.RelayParentRepository
 import eu.parentalcontrol.parent.data.ParentState
 import eu.parentalcontrol.parent.notifications.AlertNotifier
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +15,7 @@ import java.time.LocalTime
 
 /** Câblage manuel de l'appli Parent (pas d'injection de dépendances pour l'instant). */
 class ParentApplication : Application() {
-    /** À remplacer par l'implémentation réseau (relais UE + chiffrement) quand elle existera. */
+    /** Données réelles : relais + chiffrement de bout en bout (DemoParentRepository reste pour les démos). */
     lateinit var repository: ParentRepository
         private set
     lateinit var notifier: AlertNotifier
@@ -25,7 +25,7 @@ class ParentApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        repository = DemoParentRepository(this)
+        repository = RelayParentRepository(this)
         notifier = AlertNotifier(this)
         watchForNotifications()
     }

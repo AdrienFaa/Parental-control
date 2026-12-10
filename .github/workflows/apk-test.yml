@@ -1,0 +1,87 @@
+name: APK de test
+
+# Fabrique les deux applis à envoyer à des testeurs (téléphones Android réels), reliées au relais
+# qui tourne sur le PC d'Adrien et rendu accessible par un tunnel HTTPS (voir docs/test-entre-amis.md).
+# À lancer à la main : onglet Actions > « APK de test » > Run workflow, en collant l'adresse du tunnel.
+on:
+  workflow_dispatch:
+    inputs:
+      relay_url:
+        description: "Adresse publique du serveur (ex. https://mon-pc.tail1234.ts.net)"
+        required: true
+      with_ai_model:
+        description: "Inclure le détecteur IA dans l'appli Enfant (~200 Mo au lieu de ~40 Mo)"
+        type: boolean
+        default: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ML_ARTIFACTS_DIR: ${{ github.workspace }}/build/ml
+      RELAY_URL: ${{ inputs.relay_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Vérifier l'adresse du serveur
+        run: |
+          case "$RELAY_URL" in
+            https://*) echo "Adresse : $RELAY_URL" ;;
+            *) echo "::error::L'adresse doit commencer par https:// (adresse du tunnel, pas 10.0.2.2 ni localhost)"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-python@v5
+        if: inputs.with_ai_model
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances Python
+        if: inputs.with_ai_model
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+          pip install -r ml/requirements.txt
+
+      - uses: actions/cache@v4
+        if: inputs.with_ai_model
+        with:
+          path: ~/.cache/huggingface
+          key: hf-embedding-small-v1
+
+      - name: Export du détecteur IA
+        if: inputs.with_ai_model
+        working-directory: ml
+        run: |
+          python export_embedding.py --out "$ML_ARTIFACTS_DIR" --prune latin
+          cd .. && ml/install_model.sh "$ML_ARTIFACTS_DIR"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Fabriquer les deux APK
+        run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" --stacktrace
+
+      - name: Renommer
+        run: |
+          mkdir -p out
+          cp app-parent/build/outputs/apk/debug/app-parent-debug.apk out/1-appli-parent.apk
+          cp app-child/build/outputs/apk/debug/app-child-debug.apk out/2-appli-enfant.apk
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-a-envoyer
+          path: out/
+          retention-days: 30
+
+      - name: Résumé
+        run: |
+          {
+            echo "## APK de test prêts"
+            echo "Serveur intégré : \`$RELAY_URL\`"
+            echo ""
+            echo "Télécharger l'artefact **apk-a-envoyer** en bas de cette page, puis suivre docs/test-entre-amis.md."
+          } >> "$GITHUB_STEP_SUMMARY"

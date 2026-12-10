@@ -46,6 +46,8 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:presentation"))
     implementation(project(":core:crypto"))
+    // Liaison chiffrée avec le téléphone du parent via le relais (stockage protégé par l'Android Keystore).
+    implementation(project(":core:sync-android"))
     implementation(project(":child:capture"))
     implementation(project(":child:detection"))
     // Exécution du modèle IA sur l'appareil (child:detection n'en dépend qu'à la compilation).

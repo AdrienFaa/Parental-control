@@ -1,0 +1,10 @@
+# Optionnel : lancer le relais dans Docker plutôt qu'avec Gradle (après ./gradlew :server:installDist).
+services:
+  relay:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - relay-data:/data
+volumes:
+  relay-data:

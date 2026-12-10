@@ -9,8 +9,14 @@ import eu.parentalcontrol.child.detection.KeywordClassifier
 import eu.parentalcontrol.child.detection.LazyTextClassifier
 import eu.parentalcontrol.child.detection.OnDeviceDetector
 import eu.parentalcontrol.core.crypto.EvidenceVault
-import eu.parentalcontrol.core.crypto.InMemoryEvidenceVault
 import eu.parentalcontrol.core.model.Alert
+import eu.parentalcontrol.child.data.ChildServices
+import eu.parentalcontrol.child.data.RelayChildRepository
+import eu.parentalcontrol.core.sync.ChildLink
+import eu.parentalcontrol.core.sync.HttpRelayApi
+import eu.parentalcontrol.core.sync.StoredEvidenceVault
+import eu.parentalcontrol.core.sync.android.KeystoreSecureStorage
+import eu.parentalcontrol.core.sync.android.RelaySettings
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -33,13 +39,27 @@ class ChildApp : Application(), CaptureSinkProvider {
 
     private val pipeline = DetectionPipeline(classifier)
 
-    // TODO : remplacer par un coffre chiffré (clé Android Keystore) avant toute bêta.
-    private val evidenceVault: EvidenceVault = InMemoryEvidenceVault()
+    // Message déclencheur chiffré au repos (clé Android Keystore), effacé après 30 jours.
+    private val evidenceVault: EvidenceVault by lazy { StoredEvidenceVault(KeystoreSecureStorage(this, "child_evidence")) }
+
+    /**
+     * Liaison chiffrée de bout en bout avec le(s) téléphone(s) du parent, via le relais.
+     * Les écrans y accèdent par ChildServices.repository (RelayChildRepository), qui fait aussi tourner la synchro.
+     */
+    val childLink: ChildLink by lazy {
+        ChildLink(HttpRelayApi(RelaySettings(this).url), KeystoreSecureStorage(this, "child_link"), evidenceVault)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
+        ChildServices.repository(this)
+    }
 
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.
     private val analysisExecutor = Executors.newSingleThreadExecutor()
 
-    /** Alertes produites localement, en attendant le transport vers le parent (core:sync). */
+    /** Alertes produites localement (historique de la session, pour l'écran ou le débogage). */
     val pendingAlerts = mutableListOf<Alert>()
 
     override val captureSink = CaptureSink { captured ->
@@ -57,13 +77,17 @@ class ChildApp : Application(), CaptureSinkProvider {
             // Seul le message déclencheur est conservé, pour « Voir le message ».
             evidenceVault.store(alert.id, captured.text, candidate.detectedAt)
             synchronized(pendingAlerts) { pendingAlerts += alert }
+            // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
+            // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
+            childLink.publishAlert(alert)
+            (ChildServices.repository(this) as? RelayChildRepository)?.recordAlertSent(alert)
         }
     }
 
     private companion object {
         const val TAG = "ChildApp"
 
-        // Provisoire : l'identifiant viendra de l'appairage.
+        // Identifiant local : le parent rattache l'alerte à l'appareil qui l'a envoyée.
         const val LOCAL_CHILD_ID = "local-child"
     }
 }
