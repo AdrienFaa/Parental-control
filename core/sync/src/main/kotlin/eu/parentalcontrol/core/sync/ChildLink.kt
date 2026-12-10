@@ -215,6 +215,12 @@ class ChildLink(
 
     private fun codec() = FamilyCodec(TinkEndToEndCipher(keys), requireNotNull(store.deviceId) { "Non appairé" })
 
+    /**
+     * Enregistre auprès du relais le jeton de notification Google (FCM) de ce téléphone, null pour l'oublier.
+     * Renvoie vrai si le relais envoie bien les signaux de réveil (sinon, garder l'attente en direct).
+     */
+    fun registerPushToken(pushToken: String?): Boolean = api.setPushToken(token(), pushToken)
+
     private fun token(): String = store.token ?: throw RelayException(401, "Non appairé")
 
     @Serializable

@@ -7,6 +7,7 @@ name: Serveur Scaleway
 #   SCW_ACCESS_KEY, SCW_SECRET_KEY, SCW_PROJECT_ID   : clé d'API Scaleway (obligatoires)
 #   SMTP_USER, SMTP_PASSWORD                          : envoi des codes de connexion par e-mail (Gmail par défaut)
 #   SMTP_HOST, SMTP_PORT, SMTP_FROM                   : facultatifs (défaut : smtp.gmail.com, 587, SMTP_USER)
+#   FCM_SERVICE_ACCOUNT_JSON                          : clé du compte de service Firebase (notifications Google, facultatif)
 on:
   workflow_dispatch:
     inputs:
@@ -153,6 +154,7 @@ jobs:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
         run: |
           q() { printf "%s='%s'\n" "$1" "$(printf '%s' "$2" | sed "s/'/'\\\\''/g")"; }
           {
@@ -168,10 +170,15 @@ jobs:
               q SMTP_PASSWORD "$SMTP_PASSWORD"
               q SMTP_FROM "${SMTP_FROM:-$SMTP_USER}"
             fi
+            # Clé du compte de service Firebase, sur une seule ligne (base64). Préfixe RELAY_ : transmis au serveur.
+            if [ -n "$FCM_SERVICE_ACCOUNT_JSON" ]; then
+              q RELAY_FCM_SERVICE_ACCOUNT_B64 "$(printf '%s' "$FCM_SERVICE_ACCOUNT_JSON" | base64 -w0)"
+            fi
           } > /tmp/relais.env
           scw instance user-data set server-id="$SERVER" key=relais-env content=@/tmp/relais.env > /dev/null
           rm /tmp/relais.env
           [ -n "$SMTP_USER" ] || echo "::warning::Pas de SMTP_USER : les codes de connexion ne seront pas envoyés par e-mail."
+          [ -n "$FCM_SERVICE_ACCOUNT_JSON" ] || echo "::warning::Pas de FCM_SERVICE_ACCOUNT_JSON : pas de notifications Google, les applis attendront en direct."
 
       - name: Démarrer ou redémarrer
         if: inputs.action == 'deployer'

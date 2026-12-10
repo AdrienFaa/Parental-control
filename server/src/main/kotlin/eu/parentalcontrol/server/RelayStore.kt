@@ -119,7 +119,15 @@ class RelayStore private constructor(private val connection: Connection) : AutoC
     fun devices(accountId: String): List<DeviceRow> = query("$DEVICE_SELECT WHERE account_id = ? ORDER BY created_at", accountId, mapper = ::device)
 
     @Synchronized
-    fun setPushToken(deviceId: String, pushToken: String?) = update("UPDATE devices SET push_token = ? WHERE id = ?", pushToken, deviceId)
+    fun setPushToken(deviceId: String, pushToken: String?) = transaction {
+        // Un jeton FCM désigne un seul téléphone : on le retire d'un ancien appareil (appli réinstallée, etc.).
+        if (pushToken != null) update("UPDATE devices SET push_token = NULL WHERE push_token = ? AND id <> ?", pushToken, deviceId)
+        update("UPDATE devices SET push_token = ? WHERE id = ?", pushToken, deviceId)
+    }
+
+    /** Jeton refusé par Google (appli désinstallée, jeton périmé) : on cesse de l'utiliser. */
+    @Synchronized
+    fun clearPushToken(pushToken: String) = update("UPDATE devices SET push_token = NULL WHERE push_token = ?", pushToken)
 
     @Synchronized
     fun activateDevice(deviceId: String) = update("UPDATE devices SET status = 'ACTIVE' WHERE id = ?", deviceId)

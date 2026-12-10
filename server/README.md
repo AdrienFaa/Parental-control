@@ -66,11 +66,10 @@ et [`docs/test-entre-amis.md`](../docs/test-entre-amis.md).
 | `RELAY_PORT` | `8080` | Port. |
 | `RELAY_DB` | `data/relay.db` | Fichier de la base SQLite. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | (vide) | Envoi des codes par e-mail (ex. Brevo). Sans `SMTP_HOST` : code affiché dans la console. |
+| `FCM_SERVICE_ACCOUNT_FILE`, `FCM_SERVICE_ACCOUNT_JSON` ou `RELAY_FCM_SERVICE_ACCOUNT_B64` | (vide) | Clé du compte de service Firebase (fichier, contenu ou base64) : signal de réveil Google sans contenu. Sans elle, les applis attendent leurs messages en direct. Ne jamais la commiter. |
 
 ## Plus tard : passage en production
 
 - PostgreSQL à la place de SQLite (le SQL est déjà standard), sauvegardes.
 - Prestataire d'e-mail européen avec un nom de domaine à soi (à la place de Gmail).
-- Firebase Cloud Messaging (signal de réveil sans contenu) à la place de `LoggingPushNotifier`.
-  En attendant, les applis ouvertes attendent leurs messages en direct (« long polling »).
 - Contrats de sous-traitance (DPA), registre des traitements, analyse d'impact (AIPD).

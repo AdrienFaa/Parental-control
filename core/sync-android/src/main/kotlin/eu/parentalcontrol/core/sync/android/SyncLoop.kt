@@ -13,9 +13,14 @@ import kotlinx.coroutines.launch
  * Boucle de synchronisation : appelle [step] (qui attend lui-même jusqu'à ~25 s un message du relais)
  * tant que le scope vit. En cas d'erreur réseau, réessaie avec un délai croissant (2 s à 2 min).
  *
- * En attendant le push FCM, c'est ce qui rend les échanges quasi immédiats quand l'appli tourne.
+ * [beforeStep] peut suspendre la boucle avant chaque tour (ex. [WakeGate.awaitTurn] : en arrière-plan avec
+ * les notifications Google, la boucle dort jusqu'au prochain signal). [afterStep] suit chaque tour réussi.
  */
-class SyncLoop(private val step: suspend () -> Boolean) {
+class SyncLoop(
+    private val beforeStep: suspend () -> Unit = {},
+    private val afterStep: () -> Unit = {},
+    private val step: suspend () -> Boolean,
+) {
     private var job: Job? = null
 
     /** [step] renvoie false s'il n'y a rien à faire (pas appairé) : la boucle patiente alors 10 s. */
@@ -25,7 +30,10 @@ class SyncLoop(private val step: suspend () -> Boolean) {
             var backoffMs = INITIAL_BACKOFF_MS
             while (isActive) {
                 try {
-                    if (!step()) delay(IDLE_DELAY_MS)
+                    beforeStep()
+                    val active = step()
+                    afterStep()
+                    if (!active) delay(IDLE_DELAY_MS)
                     backoffMs = INITIAL_BACKOFF_MS
                 } catch (e: CancellationException) {
                     throw e

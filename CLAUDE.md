@@ -105,8 +105,13 @@ Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (impléme
   Servira aussi de compte de démonstration pour la revue Google Play. Jamais en production.
 - Test chez des amis : workflow « APK de test » (adresse du serveur Scaleway trouvée automatiquement),
   `docs/test-entre-amis.md`. Codes de connexion par SMTP (Gmail, secrets `SMTP_*`), sinon dans la console.
-- Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), second téléphone
-  parent, déploiement UE.
+- Notifications Google (FCM, décision d'Adrien du 10/12/2026) : le relais n'envoie à Google qu'un signal vide
+  haute priorité (`FcmPushNotifier`, API HTTP v1, secret GitHub `FCM_SERVICE_ACCOUNT_JSON`) ; l'appli relève ses
+  paquets chiffrés puis affiche elle-même la notification. **Seul `firebase-messaging`** : ni Analytics, ni
+  Crashlytics, ni Auth. Firebase est initialisé à la main (`PushSupport`) depuis `firebase/google-services.json`
+  (commité, identifiants publics). `WakeGate` : en arrière-plan avec FCM, la synchro dort jusqu'au signal (15 min
+  au plus) ; au premier plan ou sans FCM, repli sur l'attente en direct (« long polling »).
+- Pas encore : second téléphone parent, déploiement UE.
 
 Principes :
 

@@ -33,4 +33,10 @@ dependencies {
     // Version Android de Tink (même API que la version JVM utilisée par core:crypto à la compilation).
     api(libs.tink.android)
     api(libs.kotlinx.coroutines.android)
+    // Signal de réveil Google (FCM), sans contenu. Aucun autre SDK Firebase.
+    api(libs.firebase.messaging)
+    implementation(libs.androidx.lifecycle.process)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

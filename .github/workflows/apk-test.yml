@@ -84,6 +84,20 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
 
+      - name: Configuration des notifications Google
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # Fichier commité dans firebase/, ou à défaut secret GOOGLE_SERVICES_JSON (facultatif).
+          if [ ! -f firebase/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            mkdir -p firebase && printf '%s' "$GOOGLE_SERVICES_JSON" > firebase/google-services.json
+          fi
+          if [ -f firebase/google-services.json ]; then
+            echo "Notifications Google : actives"
+          else
+            echo "::warning::Pas de firebase/google-services.json : les applis attendront leurs messages en direct (plus de batterie)."
+          fi
+
       - name: Fabriquer les deux APK
         run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" --stacktrace
 

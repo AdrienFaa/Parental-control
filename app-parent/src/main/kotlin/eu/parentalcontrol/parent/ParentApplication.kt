@@ -3,6 +3,8 @@ package eu.parentalcontrol.parent
 import android.app.Application
 import eu.parentalcontrol.core.presentation.Delivery
 import eu.parentalcontrol.core.presentation.NotificationPolicy
+import eu.parentalcontrol.core.sync.android.PushSupport
+import eu.parentalcontrol.core.sync.android.followProcessLifecycle
 import eu.parentalcontrol.parent.data.ParentRepository
 import eu.parentalcontrol.parent.data.RelayParentRepository
 import eu.parentalcontrol.parent.data.ParentState
@@ -25,7 +27,9 @@ class ParentApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        repository = RelayParentRepository(this)
+        // Notifications Google (signal de réveil sans contenu), si firebase/google-services.json est fourni.
+        PushSupport.init(this)
+        repository = RelayParentRepository(this).also { it.wakeGate.followProcessLifecycle() }
         notifier = AlertNotifier(this)
         watchForNotifications()
     }

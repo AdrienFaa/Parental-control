@@ -7,6 +7,7 @@ import eu.parentalcontrol.core.sync.api.InboxResponse
 import eu.parentalcontrol.core.sync.api.LoginStartRequest
 import eu.parentalcontrol.core.sync.api.LoginVerifyRequest
 import eu.parentalcontrol.core.sync.api.PushTokenRequest
+import eu.parentalcontrol.core.sync.api.PushTokenResponse
 import eu.parentalcontrol.core.sync.api.RelayProtocol
 import eu.parentalcontrol.core.sync.api.SendRequest
 import eu.parentalcontrol.core.sync.api.SendResponse
@@ -81,8 +82,8 @@ fun Application.relayModule(service: RelayService) {
 
             get("/devices/me") { call.respond(service.me(call.device())) }
             put("/devices/me/push") {
-                service.setPushToken(call.device(), call.receive<PushTokenRequest>().pushToken)
-                call.respond(HttpStatusCode.NoContent)
+                val enabled = service.setPushToken(call.device(), call.receive<PushTokenRequest>().pushToken)
+                call.respond(PushTokenResponse(pushEnabled = enabled))
             }
             delete("/devices/{id}") {
                 service.removeDevice(call.device(), call.parameters["id"]!!)
