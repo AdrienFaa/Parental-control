@@ -10,8 +10,9 @@ les données de l'enfant.
 
 - Porteur du projet : Adrien. Langue de travail : **français** (échanges, commentaires, textes d'interface).
   Les identifiants de code restent en anglais.
-- **Nom de l'app : pas encore choisi.** Ne pas inventer de nom de marque. Le code utilise des noms
-  génériques (`eu.parentalcontrol`, « Contrôle parental ») faciles à renommer. Ne jamais utiliser « WAF ».
+- **Nom affiché : « Charles »** (choix d'Adrien du 10/12/2026, après « Lumi » puis « Charlie »). Il n'est écrit
+  qu'à deux endroits : `Brand.NAME` (`core/presentation`) et les `app_name` des deux applis. Le package technique
+  reste neutre (`eu.parentalcontrol`). Ne pas inventer d'autre nom. Ne jamais utiliser « WAF ».
 
 ## Périmètre du MVP
 
@@ -50,12 +51,15 @@ Toute modification qui touche à ces règles doit être signalée explicitement 
 Un seul projet Gradle, **deux applis** (choix d'Adrien du 10/12/2026) :
 
 ```
-app-child/        Appli Enfant : consentement, câblage capture -> analyse -> alerte (ChildApp)
-app-parent/       Appli Parent : liste des alertes (données de démo pour l'instant)
+app-child/        Appli Enfant : écrans (ui/), ChildRepository + démo (data/), câblage capture -> analyse -> alerte (ChildApp)
+app-parent/       Appli Parent : tous les écrans des maquettes (ui/), ParentRepository + démo (data/), notifications
 core/model/       Kotlin pur. Alert, AlertCategory, Severity, SourceApp, CapturedText, PrivacyPolicy
 core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), EndToEndCipher (interface)
 core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
-core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
+core/presentation/ Kotlin pur. Textes et règles d'affichage partagés : libellés des alertes, numéros d'aide,
+                  message pré-écrit du chat, contenu de la notification, politique de notification, boîte d'alertes
+core/ui/          Bibliothèque Android. Charte Compose : couleurs, polices Plus Jakarta Sans + Inter (OFL, embarquées),
+                  composants épurés (boutons, lignes fines, interrupteurs, pastilles, onglets)
 child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
 child/detection/  Kotlin pur. TextClassifier, DetectionPipeline, AnchorClassifier (IA), KeywordClassifier
                   (repli), LazyTextClassifier, BpeTokenizer, OnnxScoringModel, ModelTextClassifier (futur)
@@ -75,6 +79,21 @@ Principes :
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
 - Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
   `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
+
+### Écrans et charte (validés par Adrien le 10/12/2026)
+
+- Maquettes : artifact « Maquettes parcours parent et enfant » (numéros P01…P17, C01…C13 repris en commentaire).
+- Très épuré, pas d'aplats de couleur, lignes fines. Gris + turquoise `#11E5D5` (jamais pour du texte),
+  encre `#0B2A2A` pour les textes et le bouton principal. **Orange `#FEC000` réservé aux problèmes**
+  (« Grave », protection coupée). « À surveiller » en gris. Couleurs dans `AppColors`.
+- Les écrans ne parlent qu'à `ParentRepository` / `ChildRepository`. Les implémentations `Demo*` simulent le
+  réseau ; le transport réel (`core/sync`) se branche derrière sans toucher aux écrans.
+- Chat : demande pré-écrite (`ChatTexts`), deux réponses seulement (`ChildReply`), pas de champ libre.
+- Notification parent : courte = nombre + points par enfant, sans nature (écran verrouillé, `publicVersion`) ;
+  développée = nature de chaque alerte. Les alertes graves sont toujours immédiates (`NotificationPolicy`).
+- Le message déclencheur affiché au parent n'est jamais gardé dans l'état : il vit le temps de l'affichage.
+- Genre de l'enfant inconnu : formulations neutres (« Charles a identifié… », « en parler ensemble »).
+- Captures : `SCREENSHOTS_DIR=/tmp/captures ./gradlew :app-parent:testDebugUnitTest` (Robolectric, sans émulateur).
 
 ### Détection IA (sans données d'entraînement)
 
