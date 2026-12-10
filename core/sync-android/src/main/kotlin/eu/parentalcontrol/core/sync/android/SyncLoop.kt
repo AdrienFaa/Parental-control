@@ -14,13 +14,8 @@ import kotlinx.coroutines.launch
  * tant que le scope vit. En cas d'erreur réseau, réessaie avec un délai croissant (2 s à 2 min).
  *
  * En attendant le push FCM, c'est ce qui rend les échanges quasi immédiats quand l'appli tourne.
- *
- * [beforeStep] peut retenir la boucle avant chaque appel (appli Enfant : [ScreenOffPause], écran éteint).
  */
-class SyncLoop(
-    private val beforeStep: suspend () -> Unit = {},
-    private val step: suspend () -> Boolean,
-) {
+class SyncLoop(private val step: suspend () -> Boolean) {
     private var job: Job? = null
 
     /** [step] renvoie false s'il n'y a rien à faire (pas appairé) : la boucle patiente alors 10 s. */
@@ -29,7 +24,6 @@ class SyncLoop(
         job = scope.launch(Dispatchers.IO) {
             var backoffMs = INITIAL_BACKOFF_MS
             while (isActive) {
-                beforeStep()
                 try {
                     if (!step()) delay(IDLE_DELAY_MS)
                     backoffMs = INITIAL_BACKOFF_MS

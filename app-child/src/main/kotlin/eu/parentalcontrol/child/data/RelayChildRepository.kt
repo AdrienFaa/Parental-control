@@ -17,8 +17,6 @@ import eu.parentalcontrol.core.sync.InvalidPairingCodeException
 import eu.parentalcontrol.core.sync.RelayException
 import eu.parentalcontrol.core.sync.SecureStorage
 import eu.parentalcontrol.core.sync.android.KeystoreSecureStorage
-import eu.parentalcontrol.core.sync.android.ScreenOffPause
-import eu.parentalcontrol.core.sync.android.ScreenState
 import eu.parentalcontrol.core.sync.android.SyncLoop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,8 +48,7 @@ class RelayChildRepository(
     private val _state = MutableStateFlow(buildState())
     override val state: StateFlow<ChildState> = _state
 
-    // Écran éteint : un contact avec le serveur tous les quarts d'heure au lieu d'un toutes les 25 s.
-    private val syncLoop = SyncLoop(beforeStep = ScreenOffPause(ScreenState.start(context))::await) {
+    private val syncLoop = SyncLoop {
         if (link.pairing() == LinkPairing.NotPaired) return@SyncLoop false
         val events = link.sync(waitSeconds = 25)
         events.forEach(::handle)

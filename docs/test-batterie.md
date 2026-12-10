@@ -22,10 +22,8 @@ aident à trouver la cause, sur un téléphone de l'équipe.
   - *Chargements du modèle IA* supérieur à 1 ou 2 par jour : Android tue et relance l'appli, le modèle
     (~120 Mo) est relu à chaque fois.
   - *Temps total d'analyse* divisé par *Textes analysés* : temps moyen par texte (attendu : 3 à 12 ms).
-  - *Requêtes au serveur* : attendu environ 2 par minute écran allumé, 4 par heure écran éteint.
+  - *Requêtes au serveur* : avec les notifications Google, quelques-unes par heure en arrière-plan ; environ 2 par minute appli ouverte.
 - Les compteurs repartent de zéro si Android redémarre l'appli (ligne « Depuis le … » de l'écran).
-- Téléphone du parent : sans notifications push (Firebase, prévu plus tard), l'appli reste en attente
-  de messages en continu. Si c'est elle qui consomme trop, la solution est le push, pas un réglage.
 
 ## Garde-fous déjà dans le code (appli Enfant)
 
@@ -36,5 +34,4 @@ aident à trouver la cause, sur un téléphone de l'équipe.
 - Un texte déjà vu n'est jamais réanalysé (`RecentTextFilter`, 2 000 empreintes, sans le texte).
 - Les textes sans mots (heures, chiffres, émojis seuls) ne passent pas par l'IA (`DetectionPipeline.worthAnalyzing`).
 - Le modèle IA n'est chargé qu'une fois par démarrage de l'appli (`LazyTextClassifier`).
-- Écran éteint, la synchro avec le serveur passe d'une requête toutes les 25 s à une tous les quarts d'heure,
-  et repart dès que l'écran se rallume (`ScreenOffPause`).
+- En arrière-plan, la synchro avec le serveur dort jusqu'au signal des notifications Google (FCM, PR 10).
