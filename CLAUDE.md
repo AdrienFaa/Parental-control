@@ -57,7 +57,9 @@ core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), En
 core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
 core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
 child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
-child/detection/  Kotlin pur. TextClassifier, KeywordClassifier (provisoire), DetectionPipeline
+child/detection/  Kotlin pur. TextClassifier, KeywordClassifier (provisoire), DetectionPipeline,
+                  prototype IA : BpeTokenizer, ModelTextClassifier, OnnxScoringModel, ModelBenchmark
+ml/               Python. Export du modèle IA (mmBERT-small -> ONNX int8) et du tokeniseur
 ```
 
 Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (implémenté par
@@ -71,8 +73,20 @@ Principes :
 - `app-parent` ne dépend jamais de `child/*` : l'appli Parent ne doit pas embarquer le code de capture
   ni demander les permission d'accessibilité.
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
-- `KeywordClassifier` est un **bouchon** pour faire tourner la chaîne. Le vrai modèle IA (sur appareil,
-  hors ligne, choix en cours) implémentera `TextClassifier`.
+- `KeywordClassifier` est un **bouchon** pour faire tourner la chaîne. Le modèle IA retenu (proposition du
+  10/12/2026, à valider par Adrien) est **mmBERT-small** affiné, en ONNX int8, exécuté par ONNX Runtime :
+  `ModelTextClassifier` (implémente `TextClassifier`). **Il n'est pas encore entraîné** : ne pas le brancher
+  dans `ChildApp` avant l'entraînement et l'évaluation sur le jeu de test français.
+
+### Prototype IA
+
+- `ml/export_onnx.py` produit `detector.onnx` (~120 Mo), `tokenizer.bin` et des fichiers « golden ».
+  Le modèle n'est **jamais commité** (trop gros) : la CI « Prototype IA » (`ml-prototype.yml`) le régénère.
+- `BpeTokenizer` réimplémente en Kotlin pur le tokeniseur Hugging Face ; `ExportedModelGoldenTest`
+  (si `ML_ARTIFACTS_DIR` est défini) et `ModelOnDeviceTest` (émulateur) vérifient l'égalité avec Python.
+- `child/detection` ne dépend d'ONNX Runtime qu'en `compileOnly` ; l'appli fournit `onnxruntime-android`
+  (aujourd'hui en `debugImplementation` seulement).
+- Build debug de l'appli Enfant : écran « Mesure IA (test) » (`src/debug`) qui mesure latence et mémoire.
 
 ## Hypothèses en attente de validation
 
@@ -92,6 +106,10 @@ AGP 9.5, JDK 17, compileSdk 37.2, targetSdk 36. Versions centralisées dans `gra
 ./gradlew test                                  # tous les tests unitaires
 ./gradlew :child:detection:test                 # tests d'un module
 ./gradlew assembleDebug                         # APK debug des deux applis
+
+# Prototype IA (Python 3.12+, voir ml/requirements.txt)
+python ml/export_onnx.py --out build/ml          # modèle, tokeniseur, golden, mesures CPU
+ML_ARTIFACTS_DIR=$PWD/build/ml ./gradlew :child:detection:test   # + tests de conformité
 ```
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance `test assembleDebug` sur chaque PR.
