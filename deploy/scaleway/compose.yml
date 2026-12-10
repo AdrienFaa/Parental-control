@@ -1,0 +1,29 @@
+# Relais sur l'instance Scaleway : le serveur + Caddy (HTTPS automatique, certificat Let's Encrypt).
+# Les valeurs ${IMAGE} et ${DOMAIN} viennent de /opt/relais/.env, écrit au démarrage par start.sh.
+services:
+  relay:
+    image: ${IMAGE}
+    restart: always
+    env_file: relay.env
+    environment:
+      RELAY_HOST: 0.0.0.0
+      RELAY_PORT: "8080"
+      RELAY_DB: /data/relay.db
+    volumes:
+      - relay-data:/data
+  caddy:
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - relay
+volumes:
+  relay-data:
+  caddy-data:

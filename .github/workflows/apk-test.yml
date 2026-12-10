@@ -1,14 +1,15 @@
 name: APK de test
 
-# Fabrique les deux applis à envoyer à des testeurs (téléphones Android réels), reliées au relais
-# qui tourne sur le PC d'Adrien et rendu accessible par un tunnel HTTPS (voir docs/test-entre-amis.md).
-# À lancer à la main : onglet Actions > « APK de test » > Run workflow, en collant l'adresse du tunnel.
+# Fabrique les deux applis à envoyer à des testeurs (téléphones Android réels), reliées au relais.
+# Par défaut : le relais Scaleway créé par le workflow « Serveur Scaleway » (adresse trouvée automatiquement).
+# À lancer à la main : onglet Actions > « APK de test » > Run workflow.
 on:
   workflow_dispatch:
     inputs:
       relay_url:
-        description: "Adresse publique du serveur (ex. https://mon-pc.tail1234.ts.net)"
-        required: true
+        description: "Adresse du serveur. Laisser vide pour utiliser le serveur Scaleway."
+        required: false
+        default: ""
       with_ai_model:
         description: "Inclure le détecteur IA dans l'appli Enfant (~200 Mo au lieu de ~40 Mo)"
         type: boolean
@@ -20,15 +21,32 @@ jobs:
     timeout-minutes: 45
     env:
       ML_ARTIFACTS_DIR: ${{ github.workspace }}/build/ml
-      RELAY_URL: ${{ inputs.relay_url }}
+      INPUT_RELAY_URL: ${{ inputs.relay_url }}
     steps:
       - uses: actions/checkout@v5
+
+      - name: Trouver l'adresse du serveur Scaleway
+        if: inputs.relay_url == ''
+        env:
+          SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+          SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_PROJECT_ID }}
+          SCW_DEFAULT_ZONE: fr-par-1
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/scaleway/scaleway-cli/master/scripts/get.sh | sh
+          IP=$(scw instance server list name=relais -o json | jq -r '.[0].public_ip.address // .[0].public_ips[0].address // empty')
+          [ -n "$IP" ] || { echo "::error::Aucun serveur Scaleway : lancer d'abord « Serveur Scaleway »"; exit 1; }
+          echo "RELAY_URL=https://$(echo "$IP" | tr . -).sslip.io" >> "$GITHUB_ENV"
+
+      - name: Adresse saisie
+        if: inputs.relay_url != ''
+        run: echo "RELAY_URL=$INPUT_RELAY_URL" >> "$GITHUB_ENV"
 
       - name: Vérifier l'adresse du serveur
         run: |
           case "$RELAY_URL" in
             https://*) echo "Adresse : $RELAY_URL" ;;
-            *) echo "::error::L'adresse doit commencer par https:// (adresse du tunnel, pas 10.0.2.2 ni localhost)"; exit 1 ;;
+            *) echo "::error::L'adresse doit commencer par https:// (pas 10.0.2.2 ni localhost)"; exit 1 ;;
           esac
 
       - uses: actions/setup-python@v5

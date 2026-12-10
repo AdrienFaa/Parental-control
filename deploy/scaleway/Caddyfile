@@ -1,0 +1,4 @@
+# HTTPS automatique pour l'adresse du relais. Les journaux d'accès restent désactivés.
+{$DOMAIN} {
+    reverse_proxy relay:8080
+}

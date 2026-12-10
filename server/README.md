@@ -55,8 +55,8 @@ un avec l'appli Enfant) : ils parlent au même serveur.
 
 ## Depuis les téléphones d'amis (n'importe où)
 
-Voir [`docs/test-entre-amis.md`](../docs/test-entre-amis.md) : tunnel gratuit Tailscale Funnel (adresse HTTPS
-fixe, aucun port à ouvrir sur la box), APK fabriqués par GitHub avec cette adresse, envoi des codes par e-mail.
+Le relais de test est hébergé chez Scaleway (Paris) : voir [`docs/serveur-scaleway.md`](../docs/serveur-scaleway.md)
+et [`docs/test-entre-amis.md`](../docs/test-entre-amis.md).
 
 ## Réglages (variables d'environnement)
 
@@ -67,13 +67,10 @@ fixe, aucun port à ouvrir sur la box), APK fabriqués par GitHub avec cette adr
 | `RELAY_DB` | `data/relay.db` | Fichier de la base SQLite. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | (vide) | Envoi des codes par e-mail (ex. Brevo). Sans `SMTP_HOST` : code affiché dans la console. |
 
-## Plus tard : déploiement en Europe (non fait)
+## Plus tard : passage en production
 
-Prévu, pas encore nécessaire pour le MVP :
-
-- Héberger l'image Docker (`server/Dockerfile`) chez un hébergeur français (Scaleway Paris prévu,
-  OVHcloud en alternative), derrière HTTPS.
-- Remplacer SQLite par PostgreSQL (le SQL est déjà standard).
-- Brancher Firebase Cloud Messaging (signal de réveil sans contenu) à la place de `LoggingPushNotifier`.
+- PostgreSQL à la place de SQLite (le SQL est déjà standard), sauvegardes.
+- Prestataire d'e-mail européen avec un nom de domaine à soi (à la place de Gmail).
+- Firebase Cloud Messaging (signal de réveil sans contenu) à la place de `LoggingPushNotifier`.
   En attendant, les applis ouvertes attendent leurs messages en direct (« long polling »).
 - Contrats de sous-traitance (DPA), registre des traitements, analyse d'impact (AIPD).
