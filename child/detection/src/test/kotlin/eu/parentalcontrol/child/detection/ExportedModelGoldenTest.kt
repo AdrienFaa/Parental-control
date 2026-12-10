@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 import org.junit.Assume.assumeTrue
 
 /**
- * Vérifie que le code Kotlin reproduit exactement le modèle exporté par `ml/export_onnx.py` :
- * mêmes jetons que le tokeniseur Hugging Face, mêmes probabilités qu'ONNX Runtime en Python.
+ * Vérifie que le code Kotlin reproduit exactement le détecteur exporté par `ml/export_embedding.py` :
+ * mêmes jetons que le tokeniseur Hugging Face, mêmes marges qu'en Python avec ONNX Runtime.
  *
  * Ignoré si ML_ARTIFACTS_DIR n'est pas défini (le modèle pèse ~120 Mo, il n'est pas dans le dépôt).
  */
@@ -17,39 +17,42 @@ class ExportedModelGoldenTest {
 
     private val dir: File? = System.getenv("ML_ARTIFACTS_DIR")?.let(::File)
 
-    private fun golden(name: String): List<Pair<String, List<String>>> =
-        File(dir, name).readLines(Charsets.UTF_8).filter { it.isNotBlank() }.map { line ->
+    @Test
+    fun `tokeniseur identique a Hugging Face`() {
+        assumeTrue("ML_ARTIFACTS_DIR non défini", dir != null)
+        val tokenizer = File(dir, OnDeviceDetector.TOKENIZER_FILE).inputStream().use(BpeTokenizer::load)
+        val cases = Golden.read(File(dir, "tokenizer-golden.tsv"))
+        assertTrue(cases.isNotEmpty())
+        cases.forEachIndexed { i, (text, expected) ->
+            assertEquals(expected.map(String::toInt), tokenizer.encode(text).toList(), "texte n°$i")
+        }
+    }
+
+    @Test
+    fun `marges identiques a Python`() {
+        assumeTrue("ML_ARTIFACTS_DIR non défini", dir != null)
+        val detector = OnDeviceDetector.load(dir!!)
+        val cases = Golden.read(File(dir, "anchor-golden.tsv"))
+        assertTrue(cases.isNotEmpty())
+        cases.forEachIndexed { i, (text, expected) ->
+            val actual = detector.margins(text)
+            expected.map(String::toFloat).forEachIndexed { c, m ->
+                assertTrue(abs(actual[c] - m) < 1e-3f, "texte n°$i, catégorie $c : $m attendu, ${actual[c]} obtenu")
+            }
+        }
+    }
+}
+
+/** Fichiers golden : `"texte JSON"<TAB>valeurs séparées par des espaces`. */
+internal object Golden {
+    fun read(file: File): List<Pair<String, List<String>>> =
+        file.readLines(Charsets.UTF_8).filter { it.isNotBlank() }.map { line ->
             val (json, values) = line.split('\t', limit = 2)
             unquoteJson(json) to values.split(' ').filter { it.isNotEmpty() }
         }
 
-    @Test
-    fun `tokeniseur identique a Hugging Face`() {
-        assumeTrue("ML_ARTIFACTS_DIR non défini", dir != null)
-        val tokenizer = File(dir, "tokenizer.bin").inputStream().use(BpeTokenizer::load)
-        val cases = golden("tokenizer-golden.tsv")
-        assertTrue(cases.isNotEmpty())
-        for ((text, expected) in cases) {
-            assertEquals(expected.map(String::toInt), tokenizer.encode(text).toList(), "texte n°${cases.indexOfFirst { it.first == text }}")
-        }
-    }
-
-    @Test
-    fun `probabilites identiques a ONNX Runtime Python`() {
-        assumeTrue("ML_ARTIFACTS_DIR non défini", dir != null)
-        val tokenizer = File(dir, "tokenizer.bin").inputStream().use(BpeTokenizer::load)
-        OnnxScoringModel.fromFile(File(dir, "detector.onnx").path).use { model ->
-            for ((text, expected) in golden("classifier-golden.tsv")) {
-                val actual = model.score(tokenizer.encode(text))
-                expected.map(String::toFloat).forEachIndexed { i, p ->
-                    assertTrue(abs(actual[i] - p) < 1e-3f, "catégorie $i : $p attendu, ${actual[i]} obtenu")
-                }
-            }
-        }
-    }
-
     /** Décodage minimal d'une chaîne JSON (celle écrite par json.dumps(ensure_ascii=False)). */
-    private fun unquoteJson(quoted: String): String {
+    fun unquoteJson(quoted: String): String {
         require(quoted.length >= 2 && quoted.first() == '"' && quoted.last() == '"') { "chaîne JSON attendue" }
         val sb = StringBuilder()
         var i = 1

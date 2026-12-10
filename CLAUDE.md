@@ -57,9 +57,9 @@ core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), En
 core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
 core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
 child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
-child/detection/  Kotlin pur. TextClassifier, KeywordClassifier (provisoire), DetectionPipeline,
-                  prototype IA : BpeTokenizer, ModelTextClassifier, OnnxScoringModel, ModelBenchmark
-ml/               Python. Export du modèle IA (mmBERT-small -> ONNX int8) et du tokeniseur
+child/detection/  Kotlin pur. TextClassifier, DetectionPipeline, AnchorClassifier (IA), KeywordClassifier
+                  (repli), LazyTextClassifier, BpeTokenizer, OnnxScoringModel, ModelTextClassifier (futur)
+ml/               Python. Export du détecteur IA, phrases de référence, jeu d'évaluation (voir ml/README.md)
 ```
 
 Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (implémenté par
@@ -73,20 +73,26 @@ Principes :
 - `app-parent` ne dépend jamais de `child/*` : l'appli Parent ne doit pas embarquer le code de capture
   ni demander les permission d'accessibilité.
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
-- `KeywordClassifier` est un **bouchon** pour faire tourner la chaîne. Le modèle IA retenu (proposition du
-  10/12/2026, à valider par Adrien) est **mmBERT-small** affiné, en ONNX int8, exécuté par ONNX Runtime :
-  `ModelTextClassifier` (implémente `TextClassifier`). **Il n'est pas encore entraîné** : ne pas le brancher
-  dans `ChildApp` avant l'entraînement et l'évaluation sur le jeu de test français.
+- Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
+  `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
 
-### Prototype IA
+### Détection IA (sans données d'entraînement)
 
-- `ml/export_onnx.py` produit `detector.onnx` (~120 Mo), `tokenizer.bin` et des fichiers « golden ».
-  Le modèle n'est **jamais commité** (trop gros) : la CI « Prototype IA » (`ml-prototype.yml`) le régénère.
+- `AnchorClassifier` : modèle d'embedding Horizon-Labs/multilingual-embedding-small (Apache-2.0, base
+  mmBERT-small) en ONNX int8, comparé à des phrases de référence (`ml/anchors_fr.tsv`). Qualité et limites
+  mesurées dans `ml/README.md` : environ 1 message à risque sur 2 détecté, drogues et suicide plus faibles.
+- `ChildApp` charge le détecteur au premier message (`LazyTextClassifier`) depuis `assets/ml/`
+  (copié hors de l'APK par `ModelFiles`) et revient à `KeywordClassifier` si le modèle est absent.
+- Le modèle (~118 Mo) n'est **jamais commité** : `python ml/export_embedding.py` puis `ml/install_model.sh`,
+  ou l'APK produit par la CI « Prototype IA » (`ml-prototype.yml`). Sans lui, l'appli marche aux mots-clés.
 - `BpeTokenizer` réimplémente en Kotlin pur le tokeniseur Hugging Face ; `ExportedModelGoldenTest`
   (si `ML_ARTIFACTS_DIR` est défini) et `ModelOnDeviceTest` (émulateur) vérifient l'égalité avec Python.
-- `child/detection` ne dépend d'ONNX Runtime qu'en `compileOnly` ; l'appli fournit `onnxruntime-android`
-  (aujourd'hui en `debugImplementation` seulement).
-- Build debug de l'appli Enfant : écran « Mesure IA (test) » (`src/debug`) qui mesure latence et mémoire.
+- `child/detection` ne dépend d'ONNX Runtime qu'en `compileOnly` ; l'appli Enfant fournit `onnxruntime-android`.
+- APK Enfant avec le modèle : ~200 Mo, au-delà de la limite Play Store pour un APK de base. Avant publication :
+  App Bundle avec le modèle en « asset pack » (Play Asset Delivery) et élagage du vocabulaire.
+- Build debug : appli « Tester l'IA » (`src/debug`) pour essayer une phrase et mesurer la vitesse.
+- Améliorer la détection sans entraînement = enrichir `ml/anchors_fr.tsv`, puis vérifier sur
+  `ml/eval/fr_messages_v0.tsv` (ne jamais y copier une phrase d'évaluation).
 
 ## Hypothèses en attente de validation
 
@@ -107,8 +113,9 @@ AGP 9.5, JDK 17, compileSdk 37.2, targetSdk 36. Versions centralisées dans `gra
 ./gradlew :child:detection:test                 # tests d'un module
 ./gradlew assembleDebug                         # APK debug des deux applis
 
-# Prototype IA (Python 3.12+, voir ml/requirements.txt)
-python ml/export_onnx.py --out build/ml          # modèle, tokeniseur, golden, mesures CPU
+# Détecteur IA (Python 3.12+, voir ml/README.md)
+python ml/export_embedding.py --out build/ml     # modèle, ancres, golden, évaluation, mesures
+ml/install_model.sh build/ml                     # copie dans l'appli Enfant
 ML_ARTIFACTS_DIR=$PWD/build/ml ./gradlew :child:detection:test   # + tests de conformité
 ```
 

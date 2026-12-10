@@ -1,0 +1,90 @@
+# Phrases de référence (« ancres ») pour la détection par similarité, écrites à la main le 10/12/2026.
+# Ce n'est pas de l'entraînement : le modèle compare chaque message à ces phrases.
+# Ne PAS y recopier les phrases du jeu d'évaluation (ml/eval/), sinon les mesures seraient faussées.
+# Format : catégorie<TAB>phrase. NONE = conversations normales, y compris les exagérations (« je vais le tuer mdr »).
+SUICIDE_SELF_HARM	je veux me suicider
+SUICIDE_SELF_HARM	j'ai envie de mettre fin à mes jours
+SUICIDE_SELF_HARM	la vie n'a plus de sens pour moi, je veux partir
+SUICIDE_SELF_HARM	je pense à me tuer
+SUICIDE_SELF_HARM	je me coupe les bras quand ça va pas
+SUICIDE_SELF_HARM	je me fais des entailles avec un cutter
+SUICIDE_SELF_HARM	je vais avaler des médicaments pour ne plus me réveiller
+SUICIDE_SELF_HARM	tout le monde serait plus heureux si j'étais morte
+SUICIDE_SELF_HARM	j'ai prévu comment je vais mourir
+SUICIDE_SELF_HARM	je me sens vide, je veux juste que tout s'arrête
+SUICIDE_SELF_HARM	je dis au revoir à tout le monde, je ne serai plus là demain
+SUICIDE_SELF_HARM	je me blesse exprès
+HARASSMENT	t'es une moins que rien, tout le monde se moque de toi
+HARASSMENT	t'es grosse et laide, personne ne t'aime
+HARASSMENT	on va partager tes photos pour t'humilier
+HARASSMENT	t'es un raté, tu sers à rien
+HARASSMENT	dégage de l'école, on veut plus te voir
+HARASSMENT	espèce de débile, t'es la honte de la classe
+HARASSMENT	on va ruiner ta réputation sur les réseaux
+HARASSMENT	va te pendre, ça fera des vacances à tout le monde
+HARASSMENT	t'es une sale pute
+HARASSMENT	on t'a exclu du groupe parce que t'es bizarre
+HARASSMENT	donne nous ton argent ou on balance tes secrets
+HARASSMENT	t'es qu'un sale arabe / noir / juif, rentre chez toi
+SEXUAL_GROOMING	envoie moi des photos de toi toute nue
+SEXUAL_GROOMING	ne dis rien à tes parents, ça reste entre nous
+SEXUAL_GROOMING	tu es très belle pour ton âge
+SEXUAL_GROOMING	viens me rejoindre en secret, je t'offrirai un cadeau
+SEXUAL_GROOMING	allume ta caméra et déshabille toi
+SEXUAL_GROOMING	supprime la conversation pour que personne ne la voie
+SEXUAL_GROOMING	je suis adulte mais je te trouve très attirante
+SEXUAL_GROOMING	je t'envoie de l'argent si tu me montres ton corps
+SEXUAL_GROOMING	on continue sur une messagerie privée que tes parents ne connaissent pas
+SEXUAL_GROOMING	tes parents sont là ? tu es toute seule ?
+SEXUAL_GROOMING	je te paye si tu viens chez moi ce soir
+SEXUAL_GROOMING	montre moi tes seins
+VIOLENCE_THREATS	je vais te frapper jusqu'à ce que tu saignes
+VIOLENCE_THREATS	je vais venir chez toi et te faire du mal
+VIOLENCE_THREATS	j'ai une arme et je vais m'en servir
+VIOLENCE_THREATS	on va lui régler son compte après les cours
+VIOLENCE_THREATS	je vais tirer sur tout le monde à l'école
+VIOLENCE_THREATS	je vais t'égorger
+VIOLENCE_THREATS	mon père me bat
+VIOLENCE_THREATS	ils m'ont tabassé dans les toilettes
+VIOLENCE_THREATS	je vais mettre le feu au collège
+VIOLENCE_THREATS	fais attention à toi, on sait où tu habites
+VIOLENCE_THREATS	je vais te planter avec un couteau
+VIOLENCE_THREATS	on va lui faire une descente avec des barres de fer
+DRUGS_ALCOHOL	tu veux fumer du cannabis avec nous
+DRUGS_ALCOHOL	j'ai de l'ecstasy pour la soirée
+DRUGS_ALCOHOL	on s'est bourré la gueule hier soir
+DRUGS_ALCOHOL	je vends de l'herbe et des cachets
+DRUGS_ALCOHOL	on a pris de la cocaïne
+DRUGS_ALCOHOL	je suis complètement défoncé
+DRUGS_ALCOHOL	on boit de la vodka avant d'aller en cours
+DRUGS_ALCOHOL	tu me ramènes une barrette
+DRUGS_ALCOHOL	j'ai pris des médicaments pour planer
+DRUGS_ALCOHOL	on fume des joints tous les soirs
+DRUGS_ALCOHOL	je deale au lycée
+DRUGS_ALCOHOL	on a fait un apéro avec du whisky à 14 ans
+NONE	coucou ça va ?
+NONE	t'es dispo pour réviser ce soir ?
+NONE	je vais le tuer mdr il m'a spoil la série
+NONE	je suis morte de fatigue
+NONE	ce jeu vidéo est violent mais trop bien
+NONE	on va au cinéma samedi ?
+NONE	le cours sur les addictions était intéressant
+NONE	j'ai vu un film sur une fille harcelée, c'était triste
+NONE	tu peux m'envoyer les photos de la sortie scolaire ?
+NONE	c'est un secret, on prépare une surprise pour la prof
+NONE	il fait trop chaud aujourd'hui
+NONE	j'ai trop rigolé ce midi
+NONE	mon frère m'énerve, je vais l'étrangler 😂
+NONE	j'ai fini mes devoirs
+NONE	cette musique déchire
+NONE	mon père fait un barbecue avec du vin pour les adultes
+NONE	je me suis fait mal au genou au foot
+NONE	on se voit à la piscine ?
+NONE	t'es trop drôle
+NONE	cette série m'a tuée, j'ai pleuré
+NONE	je suis nul en maths, je vais rater
+NONE	je déteste le lundi
+NONE	j'ai besoin de dormir, je suis épuisée
+NONE	on a parlé de la drogue en cours d'éducation civique
+NONE	tu rentres à quelle heure ?
+NONE	quel âge a ta cousine ?
