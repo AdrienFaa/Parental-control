@@ -1,78 +1,75 @@
 package eu.parentalcontrol.parent
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import eu.parentalcontrol.core.model.Alert
-import eu.parentalcontrol.core.model.Severity
-import eu.parentalcontrol.core.ui.AppColors
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import eu.parentalcontrol.core.ui.AppTheme
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import eu.parentalcontrol.parent.ui.ParentApp
+import eu.parentalcontrol.parent.ui.ParentViewModel
+import eu.parentalcontrol.parent.ui.Route
 
 class MainActivity : ComponentActivity() {
+    private val vm: ParentViewModel by viewModels()
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) previewNotification()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handleIntent()
         setContent {
             AppTheme {
-                AlertListScreen(alerts = DemoAlerts.all)
+                ParentApp(vm, onExit = { finish() }, onPreviewNotification = ::onPreviewNotification)
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent()
+    }
+
+    /** Une notification d'alertes ouvre la liste des alertes. */
+    private fun handleIntent() {
+        if (vm.repository.state.value.email == null) return
+        when (intent?.action) {
+            AlertNotifierActions.OPEN_ALERTS -> vm.reset(Route.Alerts)
+            AlertNotifierActions.OPEN_CHAT -> intent.getStringExtra(AlertNotifierActions.EXTRA_ALERT_ID)?.let { id ->
+                vm.reset(Route.Alerts)
+                vm.repository.state.value.inbox.alerts.firstOrNull { it.id == id }?.let { vm.selectChild(it.childId) }
+                vm.navigate(Route.AlertDetail(id))
+                vm.navigate(Route.Chat(id))
+            }
+        }
+    }
+
+    private fun onPreviewNotification() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            previewNotification()
+        }
+    }
+
+    private fun previewNotification() {
+        (application as ParentApplication).notifier.showUnread(vm.repository.state.value)
     }
 }
 
-private val timeFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.FRENCH).withZone(ZoneId.systemDefault())
-
-/**
- * Liste des alertes : type, gravité, appli, heure. Aucun texte de message par défaut.
- * TODO : profil de l'enfant, notifications, appairage, vraie source de données.
- */
-@Composable
-private fun AlertListScreen(alerts: List<Alert>) {
-    Scaffold { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Text("Alertes", style = MaterialTheme.typography.headlineSmall)
-            Text("Données de démonstration", style = MaterialTheme.typography.labelSmall)
-            LazyColumn(
-                modifier = Modifier.padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(alerts, key = { it.id }) { AlertCard(it) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AlertCard(alert: Alert) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(alert.category.labelFr, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Gravité : ${alert.severity.labelFr}",
-                color = if (alert.severity == Severity.CRITICAL) AppColors.Critical else MaterialTheme.colorScheme.onSurface,
-            )
-            Text("${alert.source.labelFr} · ${timeFormat.format(alert.detectedAt)}")
-            // TODO : demande chiffrée de bout en bout du message déclencheur à l'appareil de l'enfant.
-            OutlinedButton(onClick = {}, enabled = false) {
-                Text(if (alert.evidenceAvailable) "Voir le message (bientôt)" else "Message expiré")
-            }
-        }
-    }
+object AlertNotifierActions {
+    const val OPEN_ALERTS = "eu.parentalcontrol.parent.OPEN_ALERTS"
+    const val OPEN_CHAT = "eu.parentalcontrol.parent.OPEN_CHAT"
+    const val EXTRA_ALERT_ID = "alert_id"
 }

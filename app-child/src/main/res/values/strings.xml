@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Nom provisoire : le nom définitif de l'app n'est pas encore choisi. -->
-    <string name="app_name">Contrôle parental – Enfant</string>
+    <!-- Nom affiché choisi par Adrien le 10/12/2026. Le package technique reste eu.parentalcontrol. -->
+    <string name="app_name">Charles Enfant</string>
 </resources>

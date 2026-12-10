@@ -17,6 +17,11 @@ data class Alert(
     val detectedAt: Instant,
     /** true tant que le message déclencheur est encore disponible sur l'appareil de l'enfant. */
     val evidenceAvailable: Boolean,
+    /**
+     * Message envoyé ou reçu par l'enfant, si la capture a pu le dire (côté de la bulle).
+     * Sert au message pré-écrit du chat (« un message que tu as envoyé… »). Ne contient aucun texte.
+     */
+    val direction: Direction = Direction.UNKNOWN,
 )
 
 object PrivacyPolicy {
