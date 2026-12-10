@@ -77,8 +77,15 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c
-            ./gradlew :app-child:connectedDebugAndroidTest --stacktrace
+            ./gradlew :app-child:connectedDebugAndroidTest --stacktrace || (cat app-child/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 300 '*:E'; exit 1)
             adb logcat -d -s ModelBenchmark:I | grep ModelBenchmark > "$ML_ARTIFACTS_DIR/emulator-benchmark.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-tests-emulateur
+          path: app-child/build/reports/androidTests/
+          retention-days: 7
 
       - name: Résumé
         if: always()
