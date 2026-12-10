@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+Guide pour les agents (et humains) qui travaillent sur ce dépôt. À lire avant toute modification.
+
+## Le projet
+
+Application Android de contrôle parental, positionnée « européenne et respectueuse de la vie privée » (RGPD).
+Promesse : **alerter le parent immédiatement en cas de problème grave** vécu par l'enfant, sans exploiter
+les données de l'enfant.
+
+- Porteur du projet : Adrien. Langue de travail : **français** (échanges, commentaires, textes d'interface).
+  Les identifiants de code restent en anglais.
+- **Nom de l'app : pas encore choisi.** Ne pas inventer de nom de marque. Le code utilise des noms
+  génériques (`eu.parentalcontrol`, « Contrôle parental ») faciles à renommer. Ne jamais utiliser « WAF ».
+
+## Périmètre du MVP
+
+Dans le MVP :
+
+- **Alertes graves uniquement**, par gravité : suicide ou automutilation (gravité maximale),
+  harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool.
+- **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
+  Clavier personnalisé prévu plus tard en complément.
+- **Appli Enfant** : installation, consentement, explication claire de ce qui est analysé.
+- **Appli Parent** : profil de l'enfant, liste des alertes (type, gravité, appli, heure),
+  notification immédiate, bouton « Voir le message ».
+
+Hors MVP (ne pas développer sans décision d'Adrien) : **SMS** (retirés le 10/12/2026 : Google Play
+refuse les permissions SMS pour le contrôle parental), planning et limites de temps d'écran,
+détection d'images, localisation, autres catégories (dépression, body shaming, radicalisation…),
+Discord/Messenger/LINE, iOS et web, volet école, abonnement payant.
+
+## Règles de vie privée (non négociables)
+
+1. **L'analyse se fait sur le téléphone de l'enfant.** Aucun texte n'est envoyé à un serveur pour être analysé.
+2. **Aucun texte brut n'est conservé**, sauf le message qui a déclenché une alerte.
+3. Ce message déclencheur est **chiffré au repos** sur le téléphone de l'enfant, **transmis chiffré de bout
+   en bout** seulement si le parent le demande, et **supprimé après 30 jours** (`PrivacyPolicy.EVIDENCE_RETENTION`).
+4. Par défaut, une alerte ne contient que **catégorie, gravité, appli, heure** (voir `Alert`).
+5. **Ne jamais journaliser** (Logcat, crash reports, analytics) le contenu d'un message.
+   `CapturedText` n'est pas une data class exprès : son `toString()` masque le texte. Garder ce comportement.
+6. L'enfant est informé de l'existence de l'app et de ce qu'elle voit (écran de consentement).
+7. Ne pas élargir la liste des applis lues par l'accessibilité (`accessibility_service_config.xml`)
+   sans décision produit : c'est aussi une exigence Play Store.
+
+Toute modification qui touche à ces règles doit être signalée explicitement à Adrien.
+
+## Architecture
+
+Un seul projet Gradle, **deux applis** (choix d'Adrien du 10/12/2026) :
+
+```
+app-child/        Appli Enfant : consentement, câblage capture -> analyse -> alerte (ChildApp)
+app-parent/       Appli Parent : liste des alertes (données de démo pour l'instant)
+core/model/       Kotlin pur. Alert, AlertCategory, Severity, SourceApp, CapturedText, PrivacyPolicy
+core/crypto/      Kotlin pur. EvidenceVault (coffre du message déclencheur), EndToEndCipher (interface)
+core/sync/        Kotlin pur. AlertTransport, Pairing (interfaces, pas encore d'implémentation réseau)
+core/ui/          Bibliothèque Android. Thème Compose (turquoise de la maquette)
+child/capture/    Bibliothèque Android. MessagingAccessibilityService, CaptureSink
+child/detection/  Kotlin pur. TextClassifier, KeywordClassifier (provisoire), DetectionPipeline
+```
+
+Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (implémenté par
+`ChildApp`) → `DetectionPipeline` → si gravité ≥ seuil : `Alert` + message déclencheur dans `EvidenceVault`
+→ (à faire) `AlertTransport` vers le parent.
+
+Principes :
+
+- La logique métier va dans des **modules Kotlin purs** (`core/*`, `child/detection`), testables sans Android.
+  Les modules Android restent minces.
+- `app-parent` ne dépend jamais de `child/*` : l'appli Parent ne doit pas embarquer le code de capture
+  ni demander les permission d'accessibilité.
+- Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
+- `KeywordClassifier` est un **bouchon** pour faire tourner la chaîne. Le vrai modèle IA (sur appareil,
+  hors ligne, choix en cours) implémentera `TextClassifier`.
+
+## Hypothèses en attente de validation
+
+- Relais serveur hébergé en UE pour l'appairage et le transport des alertes chiffrées (pas encore codé).
+- Chiffrement de bout en bout prévu en HPKE via Google Tink ; coffre local avec clé Android Keystore.
+- Français seul au départ. Android 8 (API 26) minimum.
+- Pas d'injection de dépendances pour l'instant (câblage manuel dans `ChildApp`).
+
+## Stack et versions
+
+Kotlin (intégré à AGP 9, pas de plugin `kotlin-android`), Jetpack Compose + Material 3, Gradle 9.6,
+AGP 9.5, JDK 17, compileSdk 37.2, targetSdk 36. Versions centralisées dans `gradle/libs.versions.toml`.
+
+## Commandes
+
+```bash
+./gradlew test                                  # tous les tests unitaires
+./gradlew :child:detection:test                 # tests d'un module
+./gradlew assembleDebug                         # APK debug des deux applis
+```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance `test assembleDebug` sur chaque PR.
+
+## Règles de travail pour les agents
+
+- Travailler sur une branche, jamais directement sur `main`. Demander à Adrien avant de pousser ou d'ouvrir une PR.
+- Écrire des tests pour toute logique dans les modules Kotlin purs.
+- Textes d'interface en français, tutoiement côté enfant, vouvoiement neutre ou impersonnel côté parent.
+- Risques à garder en tête : validation Play Store de l'accessibilité, faux positifs
+  (ils détruisent la confiance), fragilité de la lecture d'écran des applis tierces, RGPD et mineurs
+  (à faire valider par un juriste).
+- Ne pas ajouter de SDK tiers d'analytics, de publicité ou de crash reporting qui pourrait voir du contenu.
