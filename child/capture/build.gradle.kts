@@ -4,7 +4,12 @@ plugins {
 
 android {
     namespace = "eu.parentalcontrol.child.capture"
-    compileSdk = 37
+    compileSdk {
+        // 37.2 : requis par le Compose BOM 2026.12 (métadonnées AAR des bibliothèques AndroidX).
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = 26

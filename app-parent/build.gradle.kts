@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "eu.parentalcontrol.parent"
-    compileSdk = 37
+    compileSdk {
+        // 37.2 : requis par le Compose BOM 2026.12 (métadonnées AAR des bibliothèques AndroidX).
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "eu.parentalcontrol.parent"
