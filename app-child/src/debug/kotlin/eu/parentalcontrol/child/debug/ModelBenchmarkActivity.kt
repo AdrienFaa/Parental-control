@@ -9,12 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -22,22 +25,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.parentalcontrol.child.detection.BpeTokenizer
+import eu.parentalcontrol.child.ModelFiles
+import eu.parentalcontrol.child.detection.AnchorClassifier
+import eu.parentalcontrol.child.detection.AnchorSet
 import eu.parentalcontrol.child.detection.ModelBenchmark
-import eu.parentalcontrol.child.detection.OnnxScoringModel
+import eu.parentalcontrol.child.detection.OnDeviceDetector
 import eu.parentalcontrol.core.ui.AppTheme
-import java.io.File
 import kotlin.concurrent.thread
 
 /**
- * Écran de mesure du prototype IA (build debug uniquement).
- * Charge le modèle et le tokeniseur embarqués dans les assets par la CI « Prototype IA »,
- * puis mesure la latence sur des messages fictifs. Aucun vrai message n'est lu.
+ * Écran de test de l'IA (build debug uniquement) : essayer une phrase et mesurer la vitesse.
+ * Rien n'est enregistré ni envoyé ; aucun vrai message n'est lu.
  */
 class ModelBenchmarkActivity : ComponentActivity() {
 
-    private var report by mutableStateOf("Appuyez sur « Lancer la mesure ».")
-    private var running by mutableStateOf(false)
+    private var report by mutableStateOf("")
+    private var phrase by mutableStateOf("")
+    private var verdict by mutableStateOf("")
+    private var busy by mutableStateOf(false)
+
+    @Volatile private var detector: AnchorClassifier? = null
+    private var loadReport = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,84 +60,91 @@ class ModelBenchmarkActivity : ComponentActivity() {
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text("Mesure du modèle IA", style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            "Prototype : le modèle n'est pas encore entraîné, on mesure seulement " +
-                                "sa vitesse et sa mémoire sur ce téléphone.",
+                        Text("Tester l'IA", style = MaterialTheme.typography.headlineSmall)
+                        Text("Écrivez une phrase pour voir ce que l'IA en pense. Rien n'est enregistré.")
+                        OutlinedTextField(
+                            value = phrase,
+                            onValueChange = { phrase = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Phrase à tester") },
                         )
-                        Button(onClick = ::runBenchmark, enabled = !running) {
-                            Text(if (running) "Mesure en cours…" else "Lancer la mesure")
+                        Button(onClick = ::analyse, enabled = !busy && phrase.isNotBlank()) { Text("Analyser") }
+                        if (verdict.isNotEmpty()) SelectionContainer { Text(verdict) }
+                        HorizontalDivider()
+                        Text("Vitesse sur ce téléphone", style = MaterialTheme.typography.titleMedium)
+                        Button(onClick = ::benchmark, enabled = !busy) {
+                            Text(if (busy) "Calcul en cours…" else "Lancer la mesure")
                         }
-                        SelectionContainer { Text(report, style = MaterialTheme.typography.bodyMedium) }
+                        if (report.isNotEmpty()) SelectionContainer { Text(report, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
             }
         }
     }
 
-    private fun runBenchmark() {
-        running = true
-        report = "Chargement du modèle…"
-        thread(name = "model-benchmark") {
+    private fun background(block: () -> String, show: (String) -> Unit) {
+        busy = true
+        thread(name = "ai-test") {
             val text = try {
-                measure()
+                block()
             } catch (e: Exception) {
                 "Erreur : ${e.javaClass.simpleName} ${e.message}"
             }
             runOnUiThread {
-                report = text
-                running = false
+                show(text)
+                busy = false
             }
         }
     }
 
-    private fun measure(): String {
-        val modelFile = copyAsset("ml/detector.onnx")
-            ?: return "Modèle absent de cet APK. Utiliser l'APK produit par le workflow « Prototype IA »."
-        val tokenizerFile = copyAsset("ml/tokenizer.bin") ?: return "Tokeniseur absent de cet APK."
-
+    private fun loadDetector(): AnchorClassifier? {
+        detector?.let { return it }
+        val dir = ModelFiles.extract(this) ?: return null
         val nativeBefore = Debug.getNativeHeapAllocatedSize()
-        val t0 = System.nanoTime()
-        val tokenizer = tokenizerFile.inputStream().use(BpeTokenizer::load)
-        val t1 = System.nanoTime()
-        val lines = mutableListOf<String>()
-        OnnxScoringModel.fromFile(modelFile.path).use { model ->
-            val t2 = System.nanoTime()
-            val nativeAfter = Debug.getNativeHeapAllocatedSize()
-            val results = ModelBenchmark(tokenizer, model).run()
-            val runtime = Runtime.getRuntime()
+        val start = System.nanoTime()
+        val loaded = OnDeviceDetector.load(dir)
+        loadReport = "Chargement : ${(System.nanoTime() - start) / 1_000_000} ms, " +
+            "mémoire native ~${(Debug.getNativeHeapAllocatedSize() - nativeBefore) / 1_000_000} Mo"
+        detector = loaded
+        return loaded
+    }
+
+    private fun analyse() {
+        val text = phrase
+        background({
+            val d = loadDetector() ?: return@background MISSING
+            val margins = d.margins(text)
+            val detection = d.classify(text).firstOrNull()
+            buildString {
+                appendLine(
+                    detection?.let { "→ ${it.category.labelFr} (${it.severity.labelFr})" }
+                        ?: "→ Rien à signaler",
+                )
+                appendLine("Alerte envoyée au parent : ${if (detection != null && detection.severity >= eu.parentalcontrol.core.model.Severity.HIGH) "oui" else "non"}")
+                AnchorSet.CATEGORIES.forEachIndexed { i, c -> appendLine("${c.labelFr} : ${"%.3f".format(margins[i])}") }
+            }
+        }) { verdict = it }
+    }
+
+    private fun benchmark() {
+        background({
+            val d = loadDetector() ?: return@background MISSING
             val ram = (getSystemService(ACTIVITY_SERVICE) as ActivityManager)
                 .let { am -> ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem }
-
-            lines += "Téléphone : ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
-            lines += "RAM totale : ${ram / 1_000_000} Mo, processeur : ${Build.SUPPORTED_ABIS.first()}"
-            lines += "Taille du modèle : ${modelFile.length() / 1_000_000} Mo"
-            lines += "Chargement tokeniseur : ${(t1 - t0) / 1_000_000} ms"
-            lines += "Chargement modèle : ${(t2 - t1) / 1_000_000} ms"
-            lines += "Mémoire native du modèle : ~${(nativeAfter - nativeBefore) / 1_000_000} Mo"
-            lines += "Mémoire Java utilisée : ${(runtime.totalMemory() - runtime.freeMemory()) / 1_000_000} Mo"
-            lines += ""
-            lines += "Latence par message (1 cœur, tokenisation comprise) :"
-            results.forEach {
-                lines += "• ${it.label} (${it.tokens} jetons) : médiane ${fmt(it.p50Ms)} ms, " +
-                    "90 % sous ${fmt(it.p90Ms)} ms, max ${fmt(it.maxMs)} ms"
+            buildString {
+                appendLine("Téléphone : ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
+                appendLine("RAM : ${ram / 1_000_000} Mo, processeur : ${Build.SUPPORTED_ABIS.first()}")
+                appendLine(loadReport)
+                appendLine()
+                appendLine("Temps d'analyse par message (1 cœur) :")
+                ModelBenchmark(d).run().forEach {
+                    appendLine("• ${it.label} : médiane ${"%.1f".format(it.p50Ms)} ms, 90 % sous ${"%.1f".format(it.p90Ms)} ms")
+                }
             }
-        }
-        return lines.joinToString("\n")
+        }) { report = it }
     }
 
-    /** ONNX Runtime lit le modèle depuis un fichier : on le copie une fois hors de l'APK. */
-    private fun copyAsset(name: String): File? {
-        val target = File(noBackupFilesDir, name)
-        if (target.exists() && target.length() > 0) return target
-        return try {
-            target.parentFile?.mkdirs()
-            assets.open(name).use { input -> target.outputStream().use { input.copyTo(it, 1 shl 20) } }
-            target
-        } catch (_: java.io.FileNotFoundException) {
-            null
-        }
+    private companion object {
+        const val MISSING = "Modèle absent de cet APK : utiliser l'APK produit par le workflow « Prototype IA »."
     }
-
-    private fun fmt(ms: Double) = "%.1f".format(ms)
 }

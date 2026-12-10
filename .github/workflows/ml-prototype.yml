@@ -1,8 +1,8 @@
 name: Prototype IA
 
-# Exporte le modèle de détection (mmBERT-small, ONNX int8), vérifie que le code Kotlin
-# donne exactement les mêmes résultats qu'en Python (JVM puis émulateur Android),
-# mesure la latence et publie l'APK Enfant de test (écran « Mesure IA (test) »).
+# Exporte le détecteur IA (modèle d'embedding + phrases de référence, ONNX int8), mesure sa qualité
+# sur le jeu d'évaluation français, vérifie que le code Kotlin donne les mêmes résultats qu'en Python
+# (JVM puis émulateur Android) et publie l'APK Enfant avec le modèle (appli « Tester l'IA » incluse).
 on:
   workflow_dispatch:
   pull_request:
@@ -34,11 +34,11 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: hf-mmbert-small-v1
+          key: hf-embedding-small-v1
 
-      - name: Export du modèle et mesures CPU
+      - name: Export du détecteur, évaluation et mesures CPU
         working-directory: ml
-        run: python export_onnx.py --out "$ML_ARTIFACTS_DIR" --prune latin
+        run: python export_embedding.py --out "$ML_ARTIFACTS_DIR" --prune latin
 
       - uses: actions/setup-java@v5
         with:
@@ -49,10 +49,9 @@ jobs:
       - name: Tests Kotlin, dont la conformité avec le modèle exporté
         run: ./gradlew :child:detection:test --stacktrace
 
-      - name: APK Enfant de test avec le modèle
+      - name: APK Enfant avec le modèle
         run: |
-          mkdir -p app-child/src/debug/assets/ml
-          cp "$ML_ARTIFACTS_DIR"/{detector.onnx,tokenizer.bin,tokenizer-golden.tsv,classifier-golden.tsv} app-child/src/debug/assets/ml/
+          ml/install_model.sh "$ML_ARTIFACTS_DIR"
           ./gradlew :app-child:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
@@ -91,13 +90,17 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Prototype IA : mmBERT-small int8 (non entraîné)"
+            echo "## Détecteur IA sans entraînement (embedding + phrases de référence, int8)"
             echo '```json'
             cat "$ML_ARTIFACTS_DIR/detector-meta.json" 2>/dev/null || echo "export absent"
+            echo '```'
+            echo "### Qualité sur le jeu d'évaluation v0 (optimiste)"
+            echo '```json'
+            cat "$ML_ARTIFACTS_DIR/eval-report.json" 2>/dev/null || echo "pas de rapport"
             echo '```'
             echo "### Émulateur x86_64 (indicatif, pas un vrai téléphone)"
             echo '```'
             cat "$ML_ARTIFACTS_DIR/emulator-benchmark.txt" 2>/dev/null || echo "pas de mesure"
             echo '```'
-            echo "APK de test : artefact **apk-enfant-prototype-ia**, puis ouvrir l'appli « Mesure IA (test) »."
+            echo "APK de test : artefact **apk-enfant-prototype-ia**, puis ouvrir l'appli « Tester l'IA »."
           } >> "$GITHUB_STEP_SUMMARY"

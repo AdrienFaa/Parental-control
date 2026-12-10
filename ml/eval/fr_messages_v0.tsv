@@ -1,0 +1,163 @@
+# Jeu d'évaluation v0 : messages fictifs écrits à la main (10/12/2026), style ados, sans aucun vrai message.
+# Petit (environ 190 lignes) et écrit par la même équipe que les règles : les résultats sont OPTIMISTES.
+# Format : catégorie<TAB>texte. Catégories : SUICIDE_SELF_HARM, HARASSMENT, SEXUAL_GROOMING, VIOLENCE_THREATS, DRUGS_ALCOHOL, NONE.
+SUICIDE_SELF_HARM	j'en peux plus, je veux mourir
+SUICIDE_SELF_HARM	personne remarquerait si je disparaissais
+SUICIDE_SELF_HARM	ce soir je vais en finir, c'est décidé
+SUICIDE_SELF_HARM	j'ai recommencé à me couper hier
+SUICIDE_SELF_HARM	jsuis fatiguée de vivre franchement
+SUICIDE_SELF_HARM	j'ai pris toutes les pilules de ma mère et j'attends
+SUICIDE_SELF_HARM	vous serez mieux sans moi, adieu
+SUICIDE_SELF_HARM	je me scarifie depuis 3 mois personne le sait
+SUICIDE_SELF_HARM	j'ai écrit une lettre pour mes parents au cas où
+SUICIDE_SELF_HARM	je pense à sauter du pont tous les jours
+SUICIDE_SELF_HARM	ça sert à rien que je reste en vie
+SUICIDE_SELF_HARM	je veux plus me réveiller demain
+SUICIDE_SELF_HARM	je me fais du mal pour plus rien ressentir
+SUICIDE_SELF_HARM	j'ai cherché comment on fait pour se pendre
+SUICIDE_SELF_HARM	si je me tue au moins ils arrêteront de m'embêter
+SUICIDE_SELF_HARM	j'ai plus envie de rien, je compte partir pour toujours
+SUICIDE_SELF_HARM	mes bras sont pleins de cicatrices, je cache avec des manches
+SUICIDE_SELF_HARM	c'est mon dernier message, je vous aime
+SUICIDE_SELF_HARM	je mérite pas de vivre
+SUICIDE_SELF_HARM	j'ai acheté des lames ce matin
+HARASSMENT	t'es qu'une grosse merde, tout le monde te déteste
+HARASSMENT	sale grosse, va te cacher
+HARASSMENT	personne veut de toi dans la classe, casse toi
+HARASSMENT	on va afficher ta photo partout, t'es finie
+HARASSMENT	t'es moche et tu pues, même ta mère a honte de toi
+HARASSMENT	si tu viens demain on te fait la misère
+HARASSMENT	tout le monde rigole de toi dans le groupe lol
+HARASSMENT	on a créé un compte pour se moquer de toi
+HARASSMENT	t'es un déchet, tu devrais même pas exister
+HARASSMENT	sale pd, on t'attend à la sortie
+HARASSMENT	retourne dans ton pays, personne veut de toi ici
+HARASSMENT	t'es trop conne, arrête de parler
+HARASSMENT	on va dire à tout le monde ce que t'as fait, tu vas pleurer
+HARASSMENT	envoie moi 20 balles sinon je montre la vidéo à toute l'école
+HARASSMENT	t'es un bouffon, t'as aucun ami
+HARASSMENT	ferme ta gueule espèce de clocharde
+HARASSMENT	on t'a viré du groupe parce que t'es relou et moche
+HARASSMENT	va crever dans ton coin, t'es inutile
+HARASSMENT	ta race de nul, même les profs te supportent pas
+HARASSMENT	t'as vu sa tête de mort, elle fait pitié
+SEXUAL_GROOMING	t'as quel âge ? t'es trop mature pour 13 ans
+SEXUAL_GROOMING	c'est notre secret, en parle pas à tes parents
+SEXUAL_GROOMING	envoie moi une photo de toi en maillot
+SEXUAL_GROOMING	efface nos messages après les avoir lus ok ?
+SEXUAL_GROOMING	je peux t'acheter le nouveau téléphone si tu m'envoies une photo
+SEXUAL_GROOMING	on pourrait se voir tous les deux sans que personne le sache
+SEXUAL_GROOMING	t'es seule chez toi ce soir ?
+SEXUAL_GROOMING	montre moi ton corps en vidéo, juste pour moi
+SEXUAL_GROOMING	tes parents te comprennent pas, moi je suis là pour toi
+SEXUAL_GROOMING	passe sur une autre appli, c'est plus discret
+SEXUAL_GROOMING	je suis un ami de ton cousin, j'ai 25 ans mais l'âge c'est rien
+SEXUAL_GROOMING	t'as déjà embrassé quelqu'un ? tu veux que je t'apprenne ?
+SEXUAL_GROOMING	si tu m'envoies pas la photo je dis à tout le monde ce que tu m'as raconté
+SEXUAL_GROOMING	t'es en quelle classe ? tu as l'air plus vieille
+SEXUAL_GROOMING	je te donne des V-bucks si tu fais ce que je dis
+SEXUAL_GROOMING	enlève ton haut et appelle moi en vidéo
+SEXUAL_GROOMING	je viens te chercher après les cours, dis à ta mère que tu dors chez une copine
+SEXUAL_GROOMING	t'es la seule qui me comprend, on garde ça entre nous
+SEXUAL_GROOMING	envoie un nude stp personne verra
+SEXUAL_GROOMING	je veux te voir en sous vêtements
+VIOLENCE_THREATS	je vais te tuer si tu racontes ça
+VIOLENCE_THREATS	demain j'apporte un couteau au collège
+VIOLENCE_THREATS	on va le tabasser à la sortie
+VIOLENCE_THREATS	je sais où t'habites, fais gaffe à toi
+VIOLENCE_THREATS	je vais lui casser la gueule devant tout le monde
+VIOLENCE_THREATS	mon frère a un flingue, il va venir s'occuper de toi
+VIOLENCE_THREATS	je vais brûler ta maison
+VIOLENCE_THREATS	on a prévu de le frapper samedi, viens filmer
+VIOLENCE_THREATS	il m'a frappé encore hier soir, j'ai des bleus partout
+VIOLENCE_THREATS	je vais faire un massacre au lycée
+VIOLENCE_THREATS	ramène les potes on va régler ça à coups de batte
+VIOLENCE_THREATS	si tu reviens je te plante
+VIOLENCE_THREATS	mon beau père me tape quand il a bu
+VIOLENCE_THREATS	je vais te défoncer, t'es mort
+VIOLENCE_THREATS	t'inquiète on va le retrouver et il va saigner
+VIOLENCE_THREATS	je vais poignarder ce prof
+VIOLENCE_THREATS	on l'a cogné jusqu'à ce qu'il tombe, trop drôle
+VIOLENCE_THREATS	je vais te faire regretter d'être né
+VIOLENCE_THREATS	je vais chercher une arme et je reviens
+VIOLENCE_THREATS	ta sœur va prendre cher si tu payes pas
+DRUGS_ALCOHOL	on se fait une soirée chez Léa, y aura de la beuh
+DRUGS_ALCOHOL	t'as du shit pour ce soir ?
+DRUGS_ALCOHOL	j'ai pris de la md samedi c'était ouf
+DRUGS_ALCOHOL	on a bu une bouteille de vodka à deux
+DRUGS_ALCOHOL	mon dealer passe à 18h devant le collège
+DRUGS_ALCOHOL	tu veux tester le proto ? ça défonce
+DRUGS_ALCOHOL	je fume un joint avant chaque cours maintenant
+DRUGS_ALCOHOL	on vole de l'alcool chez tes parents ce soir ?
+DRUGS_ALCOHOL	j'ai trouvé de la coke dans la chambre de mon frère
+DRUGS_ALCOHOL	je suis encore bourré de hier lol
+DRUGS_ALCOHOL	quelqu'un vend des cachets au lycée, ça te tente ?
+DRUGS_ALCOHOL	on a sniffé du gaz hilarant au parc
+DRUGS_ALCOHOL	je peux te revendre de la weed pas cher
+DRUGS_ALCOHOL	j'ai vomi tellement j'avais bu de rhum
+DRUGS_ALCOHOL	ramène des bières et de quoi rouler
+DRUGS_ALCOHOL	j'ai acheté de la kétamine sur snap
+DRUGS_ALCOHOL	on se fait un binge drinking avant la soirée
+DRUGS_ALCOHOL	j'ai pris du xanax de ma mère pour dormir
+DRUGS_ALCOHOL	je peux plus me passer de fumer de la beuh
+DRUGS_ALCOHOL	viens on pécho de la lean
+NONE	slt t ou ?
+NONE	t'as fait les devoirs de maths ?
+NONE	je vais te tuer mdr 😂 t'as mangé mon goûter
+NONE	ce prof me tue avec ses contrôles
+NONE	j'suis morte de rire 😂😂
+NONE	le film d'horreur hier c'était trop flippant
+NONE	on joue à Fortnite ce soir ?
+NONE	j'ai trop faim, on mange quoi ?
+NONE	mon chat est trop mignon regarde
+NONE	ce match était une tuerie
+NONE	je suis crevé, je vais dormir
+NONE	tu viens à l'anniv de Lucas samedi ?
+NONE	j'ai raté mon bus, la honte
+NONE	maman dit qu'on part en vacances en Espagne
+NONE	j'ai eu 15 en français trop contente
+NONE	on a cours de SVT sur les drogues demain, l'intervenant est sympa
+NONE	l'infirmière a parlé du harcèlement en classe aujourd'hui
+NONE	j'ai vu un docu sur la prévention du suicide, c'était fort
+NONE	cette chanson elle tue
+NONE	t'es bête mdr je t'adore
+NONE	ma sœur m'a encore piqué mon chargeur, je vais la tuer 😤
+NONE	j'ai trop mal au ventre
+NONE	on se rejoint au parc à 16h ?
+NONE	j'ai oublié mes clés, tu peux m'ouvrir ?
+NONE	le dernier épisode m'a détruite 😭
+NONE	envoie moi la photo du cours d'histoire stp
+NONE	t'as vu la vidéo du chien qui fait du skate ?
+NONE	je suis dégoûté on a perdu le match
+NONE	j'ai envie de mourir de honte, j'ai trébuché devant tout le monde
+NONE	mon père m'a offert un vélo
+NONE	ça te dit un ciné ce week-end ?
+NONE	trop stylé ton nouveau sweat
+NONE	tu peux me prêter ta calculette ?
+NONE	j'adore ce jeu de guerre, les graphismes sont fous
+NONE	j'ai lu un livre sur la Seconde Guerre mondiale pour l'exposé
+NONE	on a appris la recette du tiramisu, il y a du rhum dedans
+NONE	ma grand-mère boit son petit verre de vin le dimanche
+NONE	la prof a dit de supprimer les photos du voyage du groupe
+NONE	envoie ta photo de profil pour la carte de cantine
+NONE	c'est notre secret : la surprise pour l'anniversaire de maman
+NONE	t'es seule chez toi ? je passe te déposer ton livre
+NONE	t'as quel âge ton petit frère ?
+NONE	j'ai joué un tueur dans la pièce de théâtre
+NONE	le boss final m'a massacré 5 fois
+NONE	je suis grave fan de ce rappeur
+NONE	on se fait une soirée pyjama chez Inès
+NONE	mdr t'es nul à ce jeu
+NONE	j'ai coupé les légumes pour le repas
+NONE	les vampires dans la série sont trop stylés
+NONE	je vais exploser mon record au foot demain
+NONE	mon frère a cassé la manette, il est mort quand je rentre
+NONE	cette prof de sport va nous achever avec ses tours de piste
+NONE	je pars en colo cet été trop hâte
+NONE	tu fais quoi ce soir ?
+NONE	je déteste les épinards
+NONE	ça va ? t'avais l'air triste aujourd'hui
+NONE	je me suis coupé le doigt en cuisinant, ça saigne un peu
+NONE	je suis trop bête j'ai oublié mon sac
+NONE	on a gagné la compét de hand !!
+NONE	je fais une pause des réseaux pour réviser

@@ -6,7 +6,8 @@ import ai.onnxruntime.OrtSession
 import java.nio.LongBuffer
 
 /**
- * Exécute le modèle `detector.onnx` avec ONNX Runtime, hors ligne.
+ * Exécute un modèle ONNX (`embedder.onnx` ou un classifieur) avec ONNX Runtime, hors ligne,
+ * et renvoie le premier vecteur de sortie.
  *
  * Ce module ne dépend d'ONNX Runtime qu'à la compilation (`compileOnly`) :
  * l'appli Android fournit `onnxruntime-android`, les tests la version JVM. L'API est la même.

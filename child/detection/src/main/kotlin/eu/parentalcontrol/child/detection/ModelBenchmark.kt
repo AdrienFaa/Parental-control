@@ -1,29 +1,25 @@
 package eu.parentalcontrol.child.detection
 
 /**
- * Mesure la latence tokenisation + modèle sur des messages fictifs de longueurs typiques.
- * Utilisé par l'écran de mesure de l'appli Enfant (build debug) ; aucun vrai message.
+ * Mesure la latence d'analyse complète d'un message (tokenisation, modèle, décision) sur des messages
+ * fictifs de longueurs typiques. Utilisé par l'écran de mesure de l'appli Enfant (build debug) ; aucun vrai message.
  */
 class ModelBenchmark(
-    private val tokenizer: BpeTokenizer,
-    private val model: ScoringModel,
+    private val classifier: TextClassifier,
     private val clock: () -> Long = System::nanoTime,
 ) {
-    data class Result(val label: String, val tokens: Int, val p50Ms: Double, val p90Ms: Double, val maxMs: Double)
+    data class Result(val label: String, val p50Ms: Double, val p90Ms: Double, val maxMs: Double)
 
     fun run(samples: List<Pair<String, String>> = DEFAULT_SAMPLES, warmup: Int = 3, iterations: Int = 30): List<Result> {
         require(iterations > 0)
         return samples.map { (label, text) ->
-            repeat(warmup) { model.score(tokenizer.encode(text)) }
-            var tokens = 0
+            repeat(warmup) { classifier.classify(text) }
             val timings = DoubleArray(iterations) {
                 val start = clock()
-                val ids = tokenizer.encode(text)
-                model.score(ids)
-                tokens = ids.size
+                classifier.classify(text)
                 (clock() - start) / 1_000_000.0
             }.sorted()
-            Result(label, tokens, percentile(timings, 0.5), percentile(timings, 0.9), timings.last())
+            Result(label, percentile(timings, 0.5), percentile(timings, 0.9), timings.last())
         }
     }
 
