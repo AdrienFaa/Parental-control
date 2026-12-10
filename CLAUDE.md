@@ -89,6 +89,8 @@ Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (impléme
   via `core/sync-android`.
 - Écrans branchés : `RelayParentRepository` (app-parent) et `RelayChildRepository` (app-child) remplacent les
   dépôts de démo. L'adresse du relais est fixée à la fabrication (`-PrelayUrl=…`, défaut `http://10.0.2.2:8080`).
+- Compte de test sur le serveur Scaleway : `test@mistercharles.test`, code fixe `123456` (`RELAY_DEMO_LOGIN`, aucun e-mail).
+  Servira aussi de compte de démonstration pour la revue Google Play. Jamais en production.
 - Test chez des amis : workflow « APK de test » (adresse du serveur Scaleway trouvée automatiquement),
   `docs/test-entre-amis.md`. Codes de connexion par SMTP (Gmail, secrets `SMTP_*`), sinon dans la console.
 - Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), second téléphone
@@ -124,6 +126,7 @@ Principes :
 - `AnchorClassifier` : modèle d'embedding Horizon-Labs/multilingual-embedding-small (Apache-2.0, base
   mmBERT-small) en ONNX int8, comparé à des phrases de référence (`ml/anchors_fr.tsv`). Qualité et limites
   mesurées dans `ml/README.md` : environ 1 message à risque sur 2 détecté, drogues et suicide plus faibles.
+- Les mots-clés explicites (`KeywordClassifier`) s'ajoutent toujours à l'IA (`CombinedClassifier`).
 - `ChildApp` charge le détecteur au premier message (`LazyTextClassifier`) depuis `assets/ml/`
   (copié hors de l'APK par `ModelFiles`) et revient à `KeywordClassifier` si le modèle est absent.
 - Le modèle (~118 Mo) n'est **jamais commité** : `python ml/export_embedding.py` puis `ml/install_model.sh`,
@@ -133,7 +136,8 @@ Principes :
 - `child/detection` ne dépend d'ONNX Runtime qu'en `compileOnly` ; l'appli Enfant fournit `onnxruntime-android`.
 - APK Enfant avec le modèle : ~200 Mo, au-delà de la limite Play Store pour un APK de base. Avant publication :
   App Bundle avec le modèle en « asset pack » (Play Asset Delivery) et élagage du vocabulaire.
-- Build debug : appli « Tester l'IA » (`src/debug`) pour essayer une phrase et mesurer la vitesse.
+- Build debug : appli « Tester l'IA » (`src/debug`) pour essayer une phrase, mesurer la vitesse et
+  « Simuler un message WhatsApp reçu » (vraie alerte, utile sur émulateur sans WhatsApp).
 - Améliorer la détection sans entraînement = enrichir `ml/anchors_fr.tsv`, puis vérifier sur
   `ml/eval/fr_messages_v0.tsv` (ne jamais y copier une phrase d'évaluation).
 
