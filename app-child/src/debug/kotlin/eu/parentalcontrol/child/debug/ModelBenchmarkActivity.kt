@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,12 +30,21 @@ import eu.parentalcontrol.child.detection.AnchorSet
 import eu.parentalcontrol.child.detection.ModelBenchmark
 import eu.parentalcontrol.child.detection.OnDeviceDetector
 import eu.parentalcontrol.core.model.ActivityStats
+import eu.parentalcontrol.child.capture.CaptureSinkProvider
+import eu.parentalcontrol.core.model.CapturedText
+import eu.parentalcontrol.core.model.Direction
+import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.ui.AppTheme
+import eu.parentalcontrol.core.ui.PrimaryButton
+import eu.parentalcontrol.core.ui.SecondaryButton
+import java.time.Instant
 import kotlin.concurrent.thread
 
 /**
  * Écran de test de l'IA (build debug uniquement) : essayer une phrase et mesurer la vitesse.
- * Rien n'est enregistré ni envoyé ; aucun vrai message n'est lu.
+ * « Analyser » n'enregistre ni n'envoie rien ; aucun vrai message n'est lu.
+ * « Simuler un message reçu » fait passer la phrase par le même chemin qu'un message capté
+ * (utile sur émulateur, où WhatsApp & co. ne sont pas installés) : si elle est grave, une vraie alerte part.
  */
 class ModelBenchmarkActivity : ComponentActivity() {
 
@@ -45,6 +53,7 @@ class ModelBenchmarkActivity : ComponentActivity() {
     private var verdict by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var activity by mutableStateOf(ActivityReport.text())
+    private var simulation by mutableStateOf("")
 
     @Volatile private var detector: AnchorClassifier? = null
     private var loadReport = ""
@@ -75,20 +84,23 @@ class ModelBenchmarkActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Phrase à tester") },
                         )
-                        Button(onClick = ::analyse, enabled = !busy && phrase.isNotBlank()) { Text("Analyser") }
+                        SecondaryButton("Analyser", ::analyse, enabled = !busy && phrase.isNotBlank())
                         if (verdict.isNotEmpty()) SelectionContainer { Text(verdict) }
                         HorizontalDivider()
+                        Text("Simuler un message reçu", style = MaterialTheme.typography.titleMedium)
+                        Text("Fait comme si la phrase ci-dessus arrivait dans WhatsApp. Si elle est grave, une vraie alerte part vers le téléphone du parent.")
+                        PrimaryButton("Simuler un message WhatsApp reçu", ::simulate, enabled = phrase.isNotBlank())
+                        if (simulation.isNotEmpty()) Text(simulation)
+                        HorizontalDivider()
                         Text("Vitesse sur ce téléphone", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = ::benchmark, enabled = !busy) {
-                            Text(if (busy) "Calcul en cours…" else "Lancer la mesure")
-                        }
+                        SecondaryButton(if (busy) "Calcul en cours…" else "Lancer la mesure", ::benchmark, enabled = !busy)
                         if (report.isNotEmpty()) SelectionContainer { Text(report, style = MaterialTheme.typography.bodyMedium) }
                         HorizontalDivider()
                         Text("Activité (test batterie)", style = MaterialTheme.typography.titleMedium)
                         Text("Nombres seulement : aucun message n'est affiché ni enregistré.")
                         SelectionContainer { Text(activity, style = MaterialTheme.typography.bodyMedium) }
-                        Button(onClick = { activity = ActivityReport.text() }) { Text("Actualiser") }
-                        Button(onClick = { ActivityStats.reset(); activity = ActivityReport.text() }) { Text("Remettre à zéro") }
+                        SecondaryButton("Actualiser", { activity = ActivityReport.text() })
+                        SecondaryButton("Remettre à zéro", { ActivityStats.reset(); activity = ActivityReport.text() })
                     }
                 }
             }
@@ -133,10 +145,17 @@ class ModelBenchmarkActivity : ComponentActivity() {
                     detection?.let { "→ ${it.category.labelFr} (${it.severity.labelFr})" }
                         ?: "→ Rien à signaler",
                 )
-                appendLine("Alerte envoyée au parent : ${if (detection != null && detection.severity >= eu.parentalcontrol.core.model.Severity.HIGH) "oui" else "non"}")
+                appendLine("Serait signalé au parent : ${if (detection != null && detection.severity >= eu.parentalcontrol.core.model.Severity.HIGH) "oui" else "non"}")
                 AnchorSet.CATEGORIES.forEachIndexed { i, c -> appendLine("${c.labelFr} : ${"%.3f".format(margins[i])}") }
             }
         }) { verdict = it }
+    }
+
+    private fun simulate() {
+        val sink = (application as? CaptureSinkProvider)?.captureSink ?: return
+        sink.onTextCaptured(CapturedText(SourceApp.WHATSAPP, phrase, Instant.now(), Direction.INCOMING))
+        phrase = ""
+        simulation = "Message simulé. S'il est jugé grave, l'alerte arrive sur le téléphone du parent dans quelques secondes."
     }
 
     private fun benchmark() {
@@ -158,6 +177,6 @@ class ModelBenchmarkActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val MISSING = "Modèle absent de cet APK : utiliser l'APK produit par le workflow « Prototype IA »."
+        const val MISSING = "Modèle IA absent de cet APK : seuls les mots-clés sont utilisés. Utiliser l'APK du workflow « APK de test » (avec le modèle)."
     }
 }
