@@ -54,6 +54,8 @@ Le serveur sur votre PC (`server/README.md`) reste utile pour tester avec l'ému
 > **3. Essayer**
 > - Sur le téléphone surveillé, dans WhatsApp, Instagram, Snapchat ou TikTok, envoyer ou recevoir
 >   un message inquiétant inventé (par exemple sur le harcèlement).
+> - Ou, dans Chrome (même en navigation privée), Samsung Internet, Firefox, Edge, Opera ou Brave,
+>   valider une recherche inquiétante. L'alerte part une fois la recherche validée, pas pendant la frappe.
 > - Le parent reçoit une alerte : type, gravité, appli, heure. Il peut demander à **voir le message**
 >   ou envoyer une demande pré-écrite **« En discuter »**, à laquelle l'enfant répond d'un bouton.
 >

@@ -103,7 +103,7 @@ fun AppsScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (Moni
         BodyText("${Brand.NAME} lit le texte seulement dans les applis activées.")
         Column {
             SourceApp.entries.forEach { a ->
-                ToggleRow(a.labelFr, "Messages privés et commentaires", a in settings.apps) { on -> onChange(settings.withApp(a, on)) }
+                ToggleRow(a.labelFr, SettingsTexts.appDescription(a), a in settings.apps) { on -> onChange(settings.withApp(a, on)) }
             }
         }
     }

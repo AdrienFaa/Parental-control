@@ -64,7 +64,9 @@ class ChildApp : Application(), CaptureSinkProvider {
 
     override val captureSink = CaptureSink { captured ->
         analysisExecutor.execute {
-            val candidate = pipeline.evaluate(captured) ?: return@execute
+            // Navigateurs : finding.evidence est la recherche ou le site, pas l'adresse complète.
+            val finding = pipeline.analyze(captured) ?: return@execute
+            val candidate = finding.candidate
             val alert = Alert(
                 id = UUID.randomUUID().toString(),
                 childId = LOCAL_CHILD_ID,
@@ -73,9 +75,10 @@ class ChildApp : Application(), CaptureSinkProvider {
                 source = candidate.source,
                 detectedAt = candidate.detectedAt,
                 evidenceAvailable = true,
+                direction = captured.direction,
             )
-            // Seul le message déclencheur est conservé, pour « Voir le message ».
-            evidenceVault.store(alert.id, captured.text, candidate.detectedAt)
+            // Seul le message déclencheur (ou la recherche) est conservé, pour « Voir le message ».
+            evidenceVault.store(alert.id, finding.evidence, candidate.detectedAt)
             synchronized(pendingAlerts) { pendingAlerts += alert }
             // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
             // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.

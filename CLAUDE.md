@@ -19,8 +19,15 @@ les données de l'enfant.
 Dans le MVP :
 
 - **Alertes graves uniquement**, par gravité : suicide ou automutilation (gravité maximale),
-  harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool.
+  harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool,
+  haine et racisme (`HATE_RACISM`, radicalisation comprise, ajouté par Adrien le 10/12/2026).
 - **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
+  **Navigateurs** (`SourceApp.WEB`, décision d'Adrien du 10/12/2026) : Chrome, Samsung Internet, Firefox, Edge,
+  Opera, Brave. Seule la barre d'adresse est lue (`BrowserAddressBar`), une fois la saisie validée (barre sans focus),
+  navigation privée comprise ; jamais le contenu des pages. **Pas de filtre ni de blocage** (ni VPN ni DNS).
+  `WebSearchExtractor` tire la recherche et le site de l'adresse ; `WebSearchClassifier` repère la pornographie
+  (termes FR/EN + sites, gravité « À surveiller ») et passe la recherche au détecteur des messages pour le reste.
+  Le message déclencheur gardé est « Recherche : … » ou « Site : … », jamais l'adresse complète.
   Clavier personnalisé prévu plus tard en complément.
 - **Appli Enfant** : installation, consentement, explication claire de ce qui est analysé.
 - **Appli Parent** : profil de l'enfant, liste des alertes (type, gravité, appli, heure),
@@ -28,7 +35,7 @@ Dans le MVP :
 
 Hors MVP (ne pas développer sans décision d'Adrien) : **SMS** (retirés le 10/12/2026 : Google Play
 refuse les permissions SMS pour le contrôle parental), planning et limites de temps d'écran,
-détection d'images, localisation, autres catégories (dépression, body shaming, radicalisation…),
+détection d'images, localisation, filtrage ou blocage de sites, autres catégories (dépression, body shaming…),
 Discord/Messenger/LINE, iOS et web, volet école, abonnement payant.
 
 ## Règles de vie privée (non négociables)
@@ -41,8 +48,8 @@ Discord/Messenger/LINE, iOS et web, volet école, abonnement payant.
 5. **Ne jamais journaliser** (Logcat, crash reports, analytics) le contenu d'un message.
    `CapturedText` n'est pas une data class exprès : son `toString()` masque le texte. Garder ce comportement.
 6. L'enfant est informé de l'existence de l'app et de ce qu'elle voit (écran de consentement).
-7. Ne pas élargir la liste des applis lues par l'accessibilité (`accessibility_service_config.xml`)
-   sans décision produit : c'est aussi une exigence Play Store.
+7. Ne pas élargir la liste des applis lues par l'accessibilité (`accessibility_service_config.xml`, identique
+   aux `packageNames` de `SourceApp`) sans décision produit : c'est aussi une exigence Play Store.
 
 Toute modification qui touche à ces règles doit être signalée explicitement à Adrien.
 

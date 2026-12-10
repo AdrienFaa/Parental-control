@@ -2,6 +2,7 @@ package eu.parentalcontrol.core.presentation
 
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.Direction
+import eu.parentalcontrol.core.model.SourceApp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,5 +28,20 @@ class AlertTextsTest {
     @Test fun origin() {
         assertEquals("Message reçu sur Snapchat", AlertTexts.origin(Direction.INCOMING, "Snapchat"))
         assertEquals("TikTok", AlertTexts.origin(Direction.UNKNOWN, "TikTok"))
+    }
+
+    @Test fun browserTexts() {
+        AlertCategory.entries.forEach { c ->
+            assertFalse(AlertTexts.summary(c, "Théo", Direction.OUTGOING, SourceApp.WEB).startsWith("Un message"))
+            assert(AlertTexts.headline(c, "Théo", Direction.OUTGOING, SourceApp.WEB).isNotBlank())
+        }
+        assertEquals("Contenu sexuel", AlertTexts.title(AlertCategory.SEXUAL_GROOMING, SourceApp.WEB))
+        assertEquals("Contact inquiétant", AlertTexts.title(AlertCategory.SEXUAL_GROOMING, SourceApp.WHATSAPP))
+        assertEquals("Recherche dans un navigateur", AlertTexts.origin(Direction.OUTGOING, "Navigateur web", isBrowser = true))
+    }
+
+    @Test fun hateTopic() {
+        assertEquals("Haine ou racisme", AlertTexts.title(AlertCategory.HATE_RACISM))
+        assertEquals("3018", AlertTexts.helpLine(AlertCategory.HATE_RACISM).number)
     }
 }

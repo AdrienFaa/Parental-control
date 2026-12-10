@@ -47,6 +47,10 @@ ML_ARTIFACTS_DIR=$PWD/build/ml ./gradlew :child:detection:test
 
 ## Règles
 
+- `HATE_RACISM` (haine, racisme, radicalisation) a été ajouté le 10/12/2026 avec 12 ancres et 20 phrases
+  d'évaluation : ses mesures restent à faire (relancer l'export).
+- Recherches dans les navigateurs : la pornographie est repérée par une liste de termes et de sites
+  (`WebSearchClassifier`), pas par les ancres, car les recherches sont courtes et souvent en anglais.
 - Ne jamais copier une phrase du jeu d'évaluation dans les ancres (l'export échoue si c'est le cas).
 - Ne jamais utiliser de vrais messages d'enfants, ni dans les ancres ni dans l'évaluation.
 - Contenu sexuel et grooming : décrire les tactiques d'approche, jamais de texte sexuellement explicite.

@@ -3,10 +3,12 @@ package eu.parentalcontrol.core.presentation
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.AlertCategory.DRUGS_ALCOHOL
 import eu.parentalcontrol.core.model.AlertCategory.HARASSMENT
+import eu.parentalcontrol.core.model.AlertCategory.HATE_RACISM
 import eu.parentalcontrol.core.model.AlertCategory.SEXUAL_GROOMING
 import eu.parentalcontrol.core.model.AlertCategory.SUICIDE_SELF_HARM
 import eu.parentalcontrol.core.model.AlertCategory.VIOLENCE_THREATS
 import eu.parentalcontrol.core.model.Direction
+import eu.parentalcontrol.core.model.SourceApp
 
 /** Numéro d'aide affiché sur le détail d'une alerte et dans l'écran Aide. Numéros français, gratuits. */
 data class HelpLine(val number: String, val label: String, val note: String)
@@ -44,19 +46,20 @@ object HelpLines {
  */
 object AlertTexts {
 
-    /** Titre court dans la liste des alertes. */
-    fun title(category: AlertCategory): String = when (category) {
+    /** Titre court dans la liste des alertes. Pour un navigateur, le sexuel = contenu pornographique. */
+    fun title(category: AlertCategory, source: SourceApp? = null): String = when (category) {
         SUICIDE_SELF_HARM -> "Détresse possible"
-        SEXUAL_GROOMING -> "Contact inquiétant"
+        SEXUAL_GROOMING -> if (source?.isBrowser == true) "Contenu sexuel" else "Contact inquiétant"
         HARASSMENT -> "Harcèlement"
         VIOLENCE_THREATS -> "Violence"
         DRUGS_ALCOHOL -> "Drogues ou alcool"
+        HATE_RACISM -> "Haine ou racisme"
     }
 
     /** Nature de l'alerte dans la notification développée (visible téléphone déverrouillé). */
-    fun nature(category: AlertCategory): String = when (category) {
+    fun nature(category: AlertCategory, source: SourceApp? = null): String = when (category) {
         SUICIDE_SELF_HARM -> "Mal-être"
-        else -> title(category)
+        else -> title(category, source)
     }
 
     /** Description d'un sujet dans Réglages > Sujets surveillés. */
@@ -66,46 +69,91 @@ object AlertTexts {
         HARASSMENT -> "Harcèlement"
         VIOLENCE_THREATS -> "Violence et menaces"
         DRUGS_ALCOHOL -> "Drogues et alcool"
+        HATE_RACISM -> "Haine et racisme"
     }
 
     fun topicDescription(category: AlertCategory): String = when (category) {
         SUICIDE_SELF_HARM -> "Mal-être, automutilation"
-        SEXUAL_GROOMING -> "Approche d'un adulte, demandes de photos ou de secret"
+        SEXUAL_GROOMING -> "Approche d'un adulte, demandes de photos ou de secret, recherches pornographiques"
         HARASSMENT -> "Messages blessants reçus ou envoyés"
         VIOLENCE_THREATS -> "Menaces, bagarres"
         DRUGS_ALCOHOL -> "Achat, vente, consommation"
+        HATE_RACISM -> "Propos racistes ou haineux, radicalisation"
     }
 
     /** Titre du détail d'une alerte. */
-    fun headline(category: AlertCategory, child: String, direction: Direction): String = when (category) {
-        SUICIDE_SELF_HARM -> "$child semble traverser un moment très difficile"
-        SEXUAL_GROOMING -> "Un contact semble chercher à isoler $child"
-        HARASSMENT -> when (direction) {
-            Direction.OUTGOING -> "$child a envoyé un message blessant"
-            else -> "$child reçoit des messages blessants"
+    fun headline(category: AlertCategory, child: String, direction: Direction, source: SourceApp? = null): String {
+        if (source?.isBrowser == true) return webHeadline(category, child)
+        return when (category) {
+            SUICIDE_SELF_HARM -> "$child semble traverser un moment très difficile"
+            SEXUAL_GROOMING -> "Un contact semble chercher à isoler $child"
+            HARASSMENT -> when (direction) {
+                Direction.OUTGOING -> "$child a envoyé un message blessant"
+                else -> "$child reçoit des messages blessants"
+            }
+            VIOLENCE_THREATS -> "Un échange évoque de la violence"
+            DRUGS_ALCOHOL -> "Il est question de drogues ou d'alcool"
+            HATE_RACISM -> when (direction) {
+                Direction.OUTGOING -> "$child a envoyé un message haineux"
+                else -> "Un échange contient des propos haineux"
+            }
         }
-        VIOLENCE_THREATS -> "Un échange évoque de la violence"
-        DRUGS_ALCOHOL -> "Il est question de drogues ou d'alcool"
     }
 
     /** Explication sous le titre. Jamais le contenu du message. */
-    fun summary(category: AlertCategory, child: String, direction: Direction): String = when (category) {
+    fun summary(category: AlertCategory, child: String, direction: Direction, source: SourceApp? = null): String {
+        if (source?.isBrowser == true) return webSummary(category, child)
+        return when (category) {
+            SUICIDE_SELF_HARM ->
+                "Un message laisse penser que $child traverse un moment difficile. Ce n'est pas une certitude, " +
+                    "mais cela mérite d'en parler ensemble aujourd'hui."
+            SEXUAL_GROOMING ->
+                "Un message ressemble à une approche à caractère sexuel ou à une demande de garder le secret. " +
+                    "$child n'est pas en faute."
+            HARASSMENT -> when (direction) {
+                Direction.OUTGOING ->
+                    "Un message envoyé par $child peut blesser quelqu'un. Mieux vaut en parler calmement pour comprendre ce qui se passe."
+                else ->
+                    "Un message vise $child de façon blessante. Le harcèlement n'est jamais la faute de la personne qui le subit."
+            }
+            VIOLENCE_THREATS ->
+                "Un message parle de frapper ou de menacer quelqu'un. Cela peut être de la bravade, mais mieux vaut en discuter."
+            DRUGS_ALCOHOL ->
+                "Un message évoque l'achat, la vente ou la consommation de produits. Ce n'est pas forcément $child qui en parle."
+            HATE_RACISM -> when (direction) {
+                Direction.OUTGOING ->
+                    "Un message envoyé par $child contient des propos racistes ou haineux. Mieux vaut en parler calmement pour comprendre d'où ils viennent."
+                else ->
+                    "Un message contient des propos racistes, haineux ou extrémistes. Il peut viser $child ou circuler dans un groupe."
+            }
+        }
+    }
+
+    /** Recherche ou site ouvert dans un navigateur (décision d'Adrien du 10/12/2026). */
+    private fun webHeadline(category: AlertCategory, child: String): String = when (category) {
+        SUICIDE_SELF_HARM -> "$child semble traverser un moment très difficile"
+        SEXUAL_GROOMING -> "$child a cherché du contenu pornographique"
+        HARASSMENT -> "Une recherche évoque du harcèlement"
+        VIOLENCE_THREATS -> "Une recherche évoque de la violence"
+        DRUGS_ALCOHOL -> "Une recherche évoque des drogues ou de l'alcool"
+        HATE_RACISM -> "Une recherche évoque des idées haineuses"
+    }
+
+    private fun webSummary(category: AlertCategory, child: String): String = when (category) {
         SUICIDE_SELF_HARM ->
-            "Un message laisse penser que $child traverse un moment difficile. Ce n'est pas une certitude, " +
+            "Une recherche sur internet laisse penser que $child traverse un moment difficile. Ce n'est pas une certitude, " +
                 "mais cela mérite d'en parler ensemble aujourd'hui."
         SEXUAL_GROOMING ->
-            "Un message ressemble à une approche à caractère sexuel ou à une demande de garder le secret. " +
-                "$child n'est pas en faute."
-        HARASSMENT -> when (direction) {
-            Direction.OUTGOING ->
-                "Un message envoyé par $child peut blesser quelqu'un. Mieux vaut en parler calmement pour comprendre ce qui se passe."
-            else ->
-                "Un message vise $child de façon blessante. Le harcèlement n'est jamais la faute de la personne qui le subit."
-        }
+            "Une recherche ou un site ouvert dans le navigateur concerne du contenu pornographique. C'est une curiosité " +
+                "fréquente à cet âge : mieux vaut en parler calmement, sans honte."
+        HARASSMENT ->
+            "Une recherche sur internet évoque du harcèlement. $child en est peut-être témoin ou victime : mieux vaut en parler calmement."
         VIOLENCE_THREATS ->
-            "Un message parle de frapper ou de menacer quelqu'un. Cela peut être de la bravade, mais mieux vaut en discuter."
+            "Une recherche sur internet évoque de la violence ou des armes. Cela peut être de la curiosité, mais mieux vaut en discuter."
         DRUGS_ALCOHOL ->
-            "Un message évoque l'achat, la vente ou la consommation de produits. Ce n'est pas forcément $child qui en parle."
+            "Une recherche sur internet évoque des drogues ou de l'alcool. Ce n'est pas forcément pour en consommer, mais mieux vaut en discuter."
+        HATE_RACISM ->
+            "Une recherche sur internet évoque des idées racistes, haineuses ou extrémistes. Mieux vaut en parler calmement pour comprendre d'où vient cet intérêt."
     }
 
     fun helpLine(category: AlertCategory): HelpLine = when (category) {
@@ -114,12 +162,14 @@ object AlertTexts {
         HARASSMENT -> HelpLines.CYBER_HARASSMENT
         VIOLENCE_THREATS -> HelpLines.CHILD_IN_DANGER
         DRUGS_ALCOHOL -> HelpLines.DRUGS
+        HATE_RACISM -> HelpLines.CYBER_HARASSMENT
     }
 
-    /** « Message envoyé sur WhatsApp » ou « WhatsApp » si le sens est inconnu. */
-    fun origin(direction: Direction, appLabel: String): String = when (direction) {
-        Direction.OUTGOING -> "Message envoyé sur $appLabel"
-        Direction.INCOMING -> "Message reçu sur $appLabel"
-        Direction.UNKNOWN -> appLabel
+    /** « Message envoyé sur WhatsApp », « WhatsApp » si le sens est inconnu, « Recherche dans un navigateur » pour le web. */
+    fun origin(direction: Direction, appLabel: String, isBrowser: Boolean = false): String = when {
+        isBrowser -> "Recherche dans un navigateur"
+        direction == Direction.OUTGOING -> "Message envoyé sur $appLabel"
+        direction == Direction.INCOMING -> "Message reçu sur $appLabel"
+        else -> appLabel
     }
 }

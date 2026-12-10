@@ -29,6 +29,7 @@ import eu.parentalcontrol.child.data.ChildChat
 import eu.parentalcontrol.child.data.ChildState
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.ChildReply
+import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
 import eu.parentalcontrol.core.presentation.ChatTexts
@@ -110,16 +111,20 @@ fun WelcomeScreen(onNext: () -> Unit) {
 /** (C03) Ce que l'appli voit, et ce qu'elle ne voit pas. */
 @Composable
 fun WhatItSeesScreen(state: ChildState, buttonLabel: String, onBack: (() -> Unit)?, onNext: () -> Unit) {
-    val apps = SettingsTexts.appList(state.settings.apps)
+    val apps = SettingsTexts.messagingAppList(state.settings.apps)
     val topics = AlertCategory.entries.filter { it in state.settings.categories }.joinToString(", ") { AlertTexts.topicLabel(it).lowercase() }
     AppScreen(actions = { PrimaryButton(buttonLabel, onNext) }) {
         onBack?.let { BackLink(onClick = it) }
         ScreenTitle("Ce que l'appli voit, et ce qu'elle ne voit pas")
         SectionHeader("Elle lit")
         BodyText("Les textes des messages dans $apps, ceux que tu écris et ceux que tu reçois.", strong = true)
+        if (SourceApp.WEB in state.settings.apps) {
+            BodyText("Dans ton navigateur (Chrome, Samsung Internet, Firefox, Edge, Opera, Brave) : ce que tu cherches et l'adresse des sites, une fois validés, même en navigation privée. Pas le contenu des pages.", strong = true)
+        }
         BodyText("Elle ne repère que les sujets graves, directement sur ton téléphone : $topics.")
         SectionHeader("Elle ne fait pas")
-        BodyText("Elle ne regarde pas tes photos et ne garde pas tes messages.", strong = true)
+        BodyText("Elle ne regarde pas tes photos et ne garde pas tes messages ni tes recherches.", strong = true)
+        BodyText("Elle ne bloque aucun site.", strong = true)
         BodyText("Elle ne montre pas le reste de tes conversations.", strong = true)
         SectionHeader("Tes parents reçoivent")
         BodyText("Une alerte : le sujet, l'appli et l'heure. Ils peuvent choisir de lire le message concerné. Tu le vois dans ton appli.", strong = true)
@@ -171,7 +176,7 @@ fun AccessibilityScreen(onOpenSettings: () -> Unit) {
         ScreenTitle("Android va te demander une autorisation.")
         BodyText(
             "Il s'agit du réglage « Accessibilité ». Android affiche un message d'avertissement : c'est normal, il est le même " +
-                "pour toutes les applis. Il permet à ${Brand.NAME} de lire le texte à l'écran, seulement dans WhatsApp, Instagram, Snapchat et TikTok.",
+                "pour toutes les applis. Il permet à ${Brand.NAME} de lire le texte à l'écran, seulement dans WhatsApp, Instagram, Snapchat, TikTok et la barre d'adresse de ton navigateur.",
         )
         SmallText("Dans la liste, choisis « Protection des messages », active-la, puis reviens ici. Si tu désactives ce réglage plus tard, tes parents en seront informés.")
     }

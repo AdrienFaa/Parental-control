@@ -17,7 +17,7 @@ sealed interface ChildHistoryEvent {
 
     val label: String
         get() = when (this) {
-            is AlertSent -> "${AlertTexts.title(category)} · ${source.labelFr}"
+            is AlertSent -> "${AlertTexts.title(category, source)} · ${source.labelFr}"
             is MessageViewed -> "Message consulté par un parent · ${source.labelFr}"
         }
 }

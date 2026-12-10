@@ -185,6 +185,7 @@ class DemoParentRepository(context: Context) : ParentRepository {
             AlertCategory.HARASSMENT to "Personne ne veut de toi dans le groupe.",
             AlertCategory.VIOLENCE_THREATS to "Je vais le frapper à la sortie demain.",
             AlertCategory.DRUGS_ALCOHOL to "Je te vends ce qu'il faut, rdv ce soir derrière le lycée.",
+            AlertCategory.HATE_RACISM to "Rentre dans ton pays, on veut pas de toi ici.",
         )
     }
 }

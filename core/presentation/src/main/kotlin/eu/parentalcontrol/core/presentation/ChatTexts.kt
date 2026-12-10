@@ -10,6 +10,10 @@ import eu.parentalcontrol.core.model.Direction
  */
 object ChatTexts {
     fun parentRequest(alert: Alert): String {
+        if (alert.source.isBrowser) {
+            return "${Brand.NAME} a identifié qu'une recherche que tu as faite sur internet est grave. " +
+                "Est-ce que je la regarde, ou préfères-tu qu'on en parle d'abord ?"
+        }
         val which = when (alert.direction) {
             Direction.OUTGOING -> "qu'un message que tu as envoyé"
             Direction.INCOMING -> "qu'un message que tu as reçu"

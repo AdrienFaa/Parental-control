@@ -94,6 +94,7 @@ class AnchorSet(
             AlertCategory.SEXUAL_GROOMING,
             AlertCategory.VIOLENCE_THREATS,
             AlertCategory.DRUGS_ALCOHOL,
+            AlertCategory.HATE_RACISM,
         )
         private const val MAGIC = 0x5043414E // "PCAN"
         private const val NORMAL = "NONE"

@@ -25,4 +25,8 @@ class ChatTextsTest {
         assertEquals("Tu peux le regarder", ChatTexts.replyButton(ChildReply.MAY_VIEW))
         assertEquals("Je préfère en parler d'abord.", ChatTexts.reply(ChildReply.PREFER_TALK))
     }
+
+    @Test fun browserSearch() {
+        assert(ChatTexts.parentRequest(alert("a", source = SourceApp.WEB)).contains("une recherche que tu as faite sur internet"))
+    }
 }
