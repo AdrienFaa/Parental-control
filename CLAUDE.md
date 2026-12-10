@@ -20,7 +20,7 @@ Dans le MVP :
 
 - **Alertes graves uniquement**, par gravité : suicide ou automutilation (gravité maximale),
   harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool,
-  haine et racisme (`HATE_RACISM`, radicalisation comprise, ajouté par Adrien le 10/12/2026),
+  haine et racisme (`HATE_RACISM`, ajouté par Adrien le 10/12/2026 ; radicalisation exclue à sa demande),
   navigateur non surveillé installé (`UNMONITORED_BROWSER`, voir plus bas).
 - **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
   **Navigateurs** (décision d'Adrien du 10/12/2026, une entrée `SourceApp` par navigateur) : Chrome, Samsung Internet,

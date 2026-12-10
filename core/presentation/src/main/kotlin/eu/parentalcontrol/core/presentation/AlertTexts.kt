@@ -82,7 +82,7 @@ object AlertTexts {
         HARASSMENT -> "Messages blessants reçus ou envoyés"
         VIOLENCE_THREATS -> "Menaces, bagarres"
         DRUGS_ALCOHOL -> "Achat, vente, consommation"
-        HATE_RACISM -> "Propos racistes ou haineux, radicalisation"
+        HATE_RACISM -> "Propos racistes ou haineux"
         UNMONITORED_BROWSER -> "Un navigateur que ${Brand.NAME} ne sait pas lire, installé ou déjà présent"
     }
 
@@ -144,7 +144,7 @@ object AlertTexts {
                 Direction.OUTGOING ->
                     "Un message envoyé par $child contient des propos racistes ou haineux. Mieux vaut en parler calmement pour comprendre d'où ils viennent."
                 else ->
-                    "Un message contient des propos racistes, haineux ou extrémistes. Il peut viser $child ou circuler dans un groupe."
+                    "Un message contient des propos racistes ou haineux. Il peut viser $child ou circuler dans un groupe."
             }
             UNMONITORED_BROWSER -> error("traité plus haut")
         }
@@ -175,7 +175,7 @@ object AlertTexts {
         DRUGS_ALCOHOL ->
             "Une recherche sur internet évoque des drogues ou de l'alcool. Ce n'est pas forcément pour en consommer, mais mieux vaut en discuter."
         HATE_RACISM ->
-            "Une recherche sur internet évoque des idées racistes, haineuses ou extrémistes. Mieux vaut en parler calmement pour comprendre d'où vient cet intérêt."
+            "Une recherche sur internet évoque des idées racistes ou haineuses. Mieux vaut en parler calmement pour comprendre d'où vient cet intérêt."
         UNMONITORED_BROWSER -> error("pas une recherche")
     }
 

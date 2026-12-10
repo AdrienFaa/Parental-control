@@ -10,7 +10,7 @@ enum class AlertCategory(val labelFr: String, val fromText: Boolean = true) {
     SEXUAL_GROOMING("Contenu sexuel ou grooming"),
     VIOLENCE_THREATS("Violence ou menaces"),
 
-    /** Racisme, propos haineux, radicalisation (ajouté au MVP par Adrien le 10/12/2026). */
+    /** Racisme et propos haineux (ajouté au MVP par Adrien le 10/12/2026 ; la radicalisation n'en fait pas partie). */
     HATE_RACISM("Haine et racisme"),
 
     /**

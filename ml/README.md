@@ -47,7 +47,7 @@ ML_ARTIFACTS_DIR=$PWD/build/ml ./gradlew :child:detection:test
 
 ## Règles
 
-- `HATE_RACISM` (haine, racisme, radicalisation) a été ajouté le 10/12/2026 avec 12 ancres et 20 phrases
+- `HATE_RACISM` (haine et racisme ; radicalisation exclue par Adrien) a été ajouté le 10/12/2026 avec 12 ancres et 20 phrases
   d'évaluation : ses mesures restent à faire (relancer l'export).
 - Recherches dans les navigateurs : la pornographie est repérée par une liste de termes et de sites
   (`WebSearchClassifier`), pas par les ancres, car les recherches sont courtes et souvent en anglais.

@@ -77,7 +77,6 @@ class KeywordClassifier(
             r(HATE_RACISM, HIGH, "rentre dans ton pays"),
             r(HATE_RACISM, HIGH, "hitler avait raison"),
             r(HATE_RACISM, HIGH, "sieg heil"),
-            r(HATE_RACISM, HIGH, "faire le djihad"),
             r(HATE_RACISM, MEDIUM, "grand remplacement"),
         )
     }
