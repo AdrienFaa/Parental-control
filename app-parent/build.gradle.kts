@@ -63,5 +63,9 @@ dependencies {
 // Les captures d'écran (Robolectric, lourdes) ne tournent que sur demande : SCREENSHOTS_DIR=… ./gradlew :app-parent:testDebugUnitTest
 val screenshotsDir: String? = providers.environmentVariable("SCREENSHOTS_DIR").orNull
 tasks.withType<Test>().configureEach {
-    if (screenshotsDir == null) exclude("**/*Screenshots*")
+    if (screenshotsDir == null) {
+        exclude("**/*Screenshots*")
+        // Sans captures, l'appli Parent n'a pas d'autre test local (la logique est testée dans core:presentation).
+        failOnNoDiscoveredTests.set(false)
+    }
 }
