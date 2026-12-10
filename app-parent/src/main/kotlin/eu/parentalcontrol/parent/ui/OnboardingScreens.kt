@@ -1,0 +1,155 @@
+package eu.parentalcontrol.parent.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import eu.parentalcontrol.core.model.AgeRange
+import eu.parentalcontrol.core.presentation.Brand
+import eu.parentalcontrol.core.ui.AppScreen
+import eu.parentalcontrol.core.ui.AppType
+import eu.parentalcontrol.core.ui.BackLink
+import eu.parentalcontrol.core.ui.BodyText
+import eu.parentalcontrol.core.ui.ChoiceChip
+import eu.parentalcontrol.core.ui.CodeField
+import eu.parentalcontrol.core.ui.Eyebrow
+import eu.parentalcontrol.core.ui.LabeledField
+import eu.parentalcontrol.core.ui.OutlinedBox
+import eu.parentalcontrol.core.ui.PrimaryButton
+import eu.parentalcontrol.core.ui.ScreenTitle
+import eu.parentalcontrol.core.ui.SecondaryButton
+import eu.parentalcontrol.core.ui.SmallText
+import eu.parentalcontrol.core.ui.TextLink
+import eu.parentalcontrol.parent.data.FamilyChild
+import eu.parentalcontrol.parent.data.PairingState
+import kotlinx.coroutines.launch
+
+/** P01 Accueil. */
+@Composable
+fun WelcomeScreen(onStart: () -> Unit) {
+    AppScreen(topPadding = 72.dp, actions = { PrimaryButton("Commencer", onStart) }) {
+        Eyebrow("${Brand.NAME} Parent")
+        ScreenTitle("Être prévenu quand votre enfant a vraiment besoin de vous.", large = true)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            BodyText("Vous recevez une alerte uniquement pour les sujets graves.", strong = true)
+            BodyText("Pas de journal de ses conversations.", strong = true)
+            BodyText("Vous pouvez lire le message concerné. Votre enfant en est informé.", strong = true)
+        }
+    }
+}
+
+/** P02 Adresse e-mail. */
+@Composable
+fun EmailScreen(onBack: () -> Unit, requestCode: suspend (String) -> Unit, onCodeSent: (String) -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val valid = email.contains('@') && email.substringAfter('@').contains('.')
+    AppScreen(actions = {
+        PrimaryButton(if (busy) "Envoi…" else "Recevoir le code", enabled = valid && !busy, onClick = {
+            busy = true
+            scope.launch { requestCode(email.trim()); busy = false; onCodeSent(email.trim()) }
+        })
+    }) {
+        BackLink(onClick = onBack)
+        ScreenTitle("Votre adresse e-mail")
+        BodyText("Nous vous envoyons un code. Pas de mot de passe à retenir.")
+        LabeledField("Adresse e-mail", email, { email = it }, "prenom@exemple.fr", KeyboardType.Email)
+    }
+}
+
+/** P02b Code reçu par e-mail. */
+@Composable
+fun CodeScreen(email: String, onBack: () -> Unit, resend: suspend (String) -> Unit, verify: suspend (String) -> Boolean, onSignedIn: () -> Unit) {
+    var code by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    AppScreen(actions = {
+        PrimaryButton("Continuer", enabled = code.length == 6, onClick = {
+            scope.launch { if (verify(code)) onSignedIn() else error = true }
+        })
+    }) {
+        BackLink(onClick = onBack)
+        ScreenTitle("Saisissez le code reçu")
+        BodyText("Nous l'avons envoyé à $email. Il est valable 10 minutes.")
+        CodeField(code, { code = it; error = false }, label = "Code reçu par e-mail")
+        if (error) SmallText("Ce code ne correspond pas. Vérifiez-le ou demandez-en un nouveau.")
+        info?.let { SmallText(it) }
+        TextLink("Renvoyer le code", onClick = { scope.launch { resend(email); info = "Un nouveau code vient d'être envoyé." } })
+    }
+}
+
+/** P03 Ajouter un enfant. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AddChildScreen(canGoBack: Boolean, onBack: () -> Unit, onAdd: (String, AgeRange) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var age by rememberSaveable { mutableStateOf(AgeRange.AGE_14_15) }
+    AppScreen(actions = { PrimaryButton("Associer son téléphone", enabled = name.isNotBlank(), onClick = { onAdd(name, age) }) }) {
+        if (canGoBack) BackLink(onClick = onBack)
+        ScreenTitle("Qui accompagnez-vous ?")
+        LabeledField("Prénom de votre enfant", name, { name = it.take(30) }, "Prénom")
+        Text("Âge", style = AppType.Small)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgeRange.entries.forEach { r -> ChoiceChip(r.labelFr, selected = r == age, onClick = { age = r }) }
+        }
+        SmallText("Le prénom et l'âge restent sur votre téléphone, jamais sur nos serveurs.")
+    }
+}
+
+/** P04 Associer le téléphone de l'enfant : QR + code, puis comparaison des empreintes. */
+@Composable
+fun PairScreen(child: FamilyChild, onBack: () -> Unit, onConfirm: () -> Unit, onMismatch: () -> Unit) {
+    val name = child.profile.firstName
+    when (val p = child.pairing) {
+        is PairingState.Verify -> AppScreen(actions = {
+            PrimaryButton("Les nombres sont identiques", onConfirm)
+            TextLink("Ils sont différents", onMismatch)
+        }) {
+            ScreenTitle("Vérifiez les nombres")
+            BodyText("Le téléphone de $name affiche aussi ces nombres. S'ils sont identiques, l'association est sûre.")
+            OutlinedBox(accent = true) {
+                Text(p.fingerprint, style = AppType.BigNumber, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            }
+        }
+        is PairingState.Waiting -> AppScreen {
+            BackLink(onClick = onBack)
+            ScreenTitle("Associer le téléphone de $name")
+            BodyText("Sur son téléphone, ouvrez l'appli ${Brand.NAME} Enfant et scannez ce code, ou saisissez le code à 6 chiffres.")
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                QrCode(p.qrPayload)
+                Text(p.code.chunked(3).joinToString(" "), style = AppType.BigNumber)
+                SmallText("Valable 10 minutes. En attente de $name…")
+            }
+        }
+        else -> AppScreen { BackLink(onClick = onBack); BodyText("Préparation du code…") }
+    }
+}
+
+/** P05 L'enfant a refusé. */
+@Composable
+fun RefusedScreen(name: String, onRetry: () -> Unit, onLater: () -> Unit) {
+    AppScreen(topPadding = 72.dp, actions = {
+        PrimaryButton("Relancer l'association", onRetry)
+        SecondaryButton("Plus tard", onLater)
+    }) {
+        ScreenTitle("$name ne souhaite pas commencer pour l'instant")
+        BodyText("Rien n'est activé sur son téléphone. Un échange simple aide souvent : expliquez pourquoi vous proposez ${Brand.NAME}, et ce que vous ne verrez pas.")
+        BodyText("Vous pourrez relancer l'association depuis cet écran quand vous en aurez parlé.")
+    }
+}

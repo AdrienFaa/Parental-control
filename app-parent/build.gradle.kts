@@ -35,16 +35,37 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    implementation(project(":core:presentation"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.zxing.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Les captures d'écran (Robolectric, lourdes) ne tournent que sur demande : SCREENSHOTS_DIR=… ./gradlew :app-parent:testDebugUnitTest
+val screenshotsDir: String? = providers.environmentVariable("SCREENSHOTS_DIR").orNull
+tasks.withType<Test>().configureEach {
+    if (screenshotsDir == null) {
+        exclude("**/*Screenshots*")
+        // Sans captures, l'appli Parent n'a pas d'autre test local (la logique est testée dans core:presentation).
+        failOnNoDiscoveredTests.set(false)
+    }
 }

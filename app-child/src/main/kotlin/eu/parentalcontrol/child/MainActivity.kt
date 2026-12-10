@@ -1,70 +1,73 @@
 package eu.parentalcontrol.child
 
+import android.Manifest
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import eu.parentalcontrol.child.data.ChildServices
+import eu.parentalcontrol.child.ui.ChildNavViewModel
+import eu.parentalcontrol.child.ui.ChildRoot
+import eu.parentalcontrol.child.ui.ChildRoute
 import eu.parentalcontrol.core.ui.AppTheme
 
+/**
+ * Appli Enfant : appairage, information et consentement AVANT l'activation de l'accessibilité
+ * (exigence produit et Play Store), puis accueil transparent sur ce qui a été envoyé aux parents.
+ */
 class MainActivity : ComponentActivity() {
+    private val nav: ChildNavViewModel by viewModels()
+    private var protectionEnabled by mutableStateOf(false)
+    private val prefs by lazy { getSharedPreferences("child_ui", MODE_PRIVATE) }
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val repo = ChildServices.repository(this)
+        ChildServices.startNotifications(this)
+        if (intent?.action == ChildServices.ACTION_OPEN_CHAT && savedInstanceState == null) nav.stack.add(ChildRoute.Chat)
         setContent {
             AppTheme {
-                ConsentScreen(
-                    onEnableProtection = {
+                ChildRoot(
+                    repo = repo,
+                    nav = nav,
+                    protectionEnabled = protectionEnabled,
+                    wasEverEnabled = prefs.getBoolean(KEY_EVER_ENABLED, false),
+                    openAccessibilitySettings = {
+                        if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     },
+                    call = { number -> startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number.filter(Char::isDigit)))) },
+                    onExit = { finish() },
                 )
             }
         }
     }
-}
 
-/**
- * Écran d'information et de consentement de l'enfant.
- * Exigence produit et Play Store : expliquer clairement ce qui est analysé AVANT d'activer l'accessibilité.
- * TODO : état du service, appairage avec le téléphone parent.
- */
-@Composable
-private fun ConsentScreen(onEnableProtection: () -> Unit) {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Ce que fait cette appli", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "Elle lit les messages de WhatsApp, Instagram, Snapchat et TikTok, " +
-                    "directement sur ce téléphone, pour repérer un danger grave : harcèlement, menaces, " +
-                    "idées suicidaires, contenu sexuel, drogues.",
-            )
-            Text(
-                "Tes messages ne quittent pas ton téléphone et ne sont pas enregistrés. " +
-                    "Si un danger est repéré, tes parents reçoivent seulement le type d'alerte, l'appli et l'heure. " +
-                    "Ils peuvent demander à voir le message concerné, qui est effacé au bout de 30 jours.",
-            )
-            Button(onClick = onEnableProtection) {
-                Text("Activer la protection")
-            }
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ChildServices.ACTION_OPEN_CHAT && nav.stack.lastOrNull() != ChildRoute.Chat) nav.stack.add(ChildRoute.Chat)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // L'enfant revient des réglages Android : on relit l'état du service d'accessibilité.
+        protectionEnabled = ChildServices.isProtectionEnabled(this)
+        if (protectionEnabled) prefs.edit().putBoolean(KEY_EVER_ENABLED, true).apply()
+    }
+
+    private companion object {
+        const val KEY_EVER_ENABLED = "protection_ever_enabled"
     }
 }

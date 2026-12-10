@@ -24,6 +24,7 @@ include(":core:ui")
 include(":core:crypto")
 include(":core:sync")
 include(":core:sync-android")
+include(":core:presentation")
 include(":child:capture")
 include(":child:detection")
 

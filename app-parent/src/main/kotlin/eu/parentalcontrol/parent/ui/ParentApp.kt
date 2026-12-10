@@ -1,0 +1,154 @@
+package eu.parentalcontrol.parent.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.parentalcontrol.core.ui.AppColors
+import eu.parentalcontrol.core.ui.BottomTabs
+import eu.parentalcontrol.core.ui.StrokeIcons
+import eu.parentalcontrol.core.ui.TabItem
+import eu.parentalcontrol.parent.data.PairingState
+import kotlinx.coroutines.launch
+
+/** Racine de l'appli Parent : choisit l'écran selon la pile de navigation. */
+@Composable
+fun ParentApp(vm: ParentViewModel, onExit: () -> Unit, onPreviewNotification: () -> Unit) {
+    val state by vm.repository.state.collectAsStateWithLifecycle()
+    val repo = vm.repository
+    val scope = rememberCoroutineScope()
+    val route = vm.current
+
+    BackHandler { if (!vm.back()) onExit() }
+
+    // L'enfant sélectionné doit exister (après un retrait, on bascule sur le premier).
+    val paired = state.pairedChildren
+    if (paired.none { it.profile.id == vm.selectedChildId }) vm.selectedChildId = paired.firstOrNull()?.profile?.id
+    val selected = state.child(vm.selectedChildId)
+
+    Column(Modifier.fillMaxSize().background(AppColors.Background)) {
+        Box(Modifier.weight(1f)) {
+            when (route) {
+                Route.Welcome -> WelcomeScreen { vm.navigate(Route.Email) }
+                Route.Email -> EmailScreen(onBack = { vm.back() }, requestCode = repo::requestLoginCode) { vm.navigate(Route.Code(it)) }
+                is Route.Code -> CodeScreen(
+                    route.email,
+                    onBack = { vm.back() },
+                    resend = repo::requestLoginCode,
+                    verify = { repo.verifyLoginCode(route.email, it) },
+                    onSignedIn = { vm.reset(if (state.pairedChildren.isEmpty()) Route.AddChild else Route.Alerts) },
+                )
+                Route.AddChild -> AddChildScreen(canGoBack = vm.backStack.size > 1, onBack = { vm.back() }) { name, age ->
+                    val child = repo.addChild(name, age)
+                    scope.launch { repo.startPairing(child.id) }
+                    vm.navigate(Route.Pair(child.id))
+                }
+                is Route.Pair -> {
+                    val child = state.child(route.childId)
+                    if (child == null) {
+                        vm.back()
+                    } else {
+                        LaunchedEffect(child.pairing) {
+                            when (child.pairing) {
+                                is PairingState.Paired -> { vm.selectChild(child.profile.id); vm.reset(Route.Alerts) }
+                                PairingState.Refused -> { vm.back(); vm.navigate(Route.Refused(child.profile.id)) }
+                                else -> Unit
+                            }
+                        }
+                        PairScreen(
+                            child,
+                            onBack = { repo.cancelPairing(child.profile.id); vm.back() },
+                            onConfirm = { repo.confirmFingerprint(child.profile.id) },
+                            onMismatch = { scope.launch { repo.startPairing(child.profile.id) } },
+                        )
+                    }
+                }
+                is Route.Refused -> RefusedScreen(
+                    state.child(route.childId)?.profile?.firstName.orEmpty(),
+                    onRetry = { scope.launch { repo.startPairing(route.childId) }; vm.back(); vm.navigate(Route.Pair(route.childId)) },
+                    onLater = { vm.reset(if (state.pairedChildren.isEmpty()) Route.AddChild else Route.Alerts) },
+                )
+                Route.Alerts -> if (selected != null) {
+                    AlertListScreen(
+                        state, selected, vm.filter, onFilter = { vm.filter = it },
+                        onPickChild = { vm.navigate(Route.Children) },
+                        onOpen = { vm.navigate(Route.AlertDetail(it.id)) },
+                        onOpenProtection = { vm.navigate(Route.Protection(selected.profile.id)) },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { vm.reset(Route.AddChild) }
+                }
+                is Route.AlertDetail -> {
+                    val alert = state.inbox.alerts.firstOrNull { it.id == route.alertId }
+                    val child = alert?.let { state.child(it.childId) }
+                    if (alert == null || child == null) {
+                        LaunchedEffect(Unit) { vm.back() }
+                    } else {
+                        AlertDetailScreen(
+                            alert, child,
+                            seen = state.inbox.isSeen(alert.id),
+                            revealNow = route.revealNow,
+                            reveal = { repo.revealMessage(alert.id) },
+                            onBack = { vm.back() },
+                            onChat = { vm.navigate(Route.Chat(alert.id)) },
+                            onMarkSeen = { repo.markSeen(alert.id); vm.back() },
+                        )
+                    }
+                }
+                is Route.Protection -> state.child(route.childId)?.let {
+                    ProtectionOffScreen(it, onBack = { vm.back() }, onHelp = { vm.navigate(Route.Help) })
+                }
+                is Route.Chat -> {
+                    val alert = state.inbox.alerts.firstOrNull { it.id == route.alertId }
+                    val child = alert?.let { state.child(it.childId) }
+                    if (alert != null && child != null) {
+                        ChatScreen(
+                            state, alert, child,
+                            onBack = { vm.back() },
+                            onSend = { repo.sendChatRequest(alert.id) },
+                            onSeeMessage = { vm.back(); vm.back(); vm.navigate(Route.AlertDetail(alert.id, revealNow = true)) },
+                        )
+                    }
+                }
+                Route.Children -> ChildrenScreen(
+                    state, vm.selectedChildId,
+                    onBack = { vm.back() },
+                    onPick = { vm.selectChild(it); vm.back() },
+                    onAdd = { vm.navigate(Route.AddChild) },
+                )
+                Route.Settings -> selected?.let { SettingsScreen(it, onPickChild = { vm.navigate(Route.Children) }, open = vm::navigate) }
+                Route.Topics -> selected?.let { c -> TopicsScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
+                Route.Apps -> selected?.let { c -> AppsScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
+                Route.Sensitivity -> selected?.let { c -> SensitivityScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
+                Route.Notifications -> selected?.let { c ->
+                    NotificationSettingsScreen(c, { vm.back() }, { repo.updateSettings(c.profile.id, it) }, onPreviewNotification)
+                }
+                Route.ChildCard -> selected?.let { c ->
+                    ChildCardScreen(c, onBack = { vm.back() }, onRemove = {
+                        repo.removeChild(c.profile.id)
+                        vm.reset(if (state.pairedChildren.size > 1) Route.Settings else Route.AddChild)
+                    })
+                }
+                Route.Help -> HelpScreen { vm.back() }
+            }
+        }
+        if (route == Route.Alerts || route == Route.Settings) {
+            Box(Modifier.navigationBarsPadding()) {
+                BottomTabs(
+                    listOf(
+                        TabItem("Alertes", StrokeIcons.Bell, route == Route.Alerts) { vm.reset(Route.Alerts) },
+                        TabItem("Réglages", StrokeIcons.Sliders, route == Route.Settings) { vm.reset(Route.Settings) },
+                    ),
+                )
+            }
+        }
+    }
+}

@@ -44,6 +44,7 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    implementation(project(":core:presentation"))
     implementation(project(":core:crypto"))
     // Liaison chiffrée avec le téléphone du parent via le relais (stockage protégé par l'Android Keystore).
     implementation(project(":core:sync-android"))
@@ -54,6 +55,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
