@@ -17,7 +17,9 @@ import eu.parentalcontrol.core.sync.InvalidPairingCodeException
 import eu.parentalcontrol.core.sync.RelayException
 import eu.parentalcontrol.core.sync.SecureStorage
 import eu.parentalcontrol.core.sync.android.KeystoreSecureStorage
+import eu.parentalcontrol.core.sync.android.PushRegistration
 import eu.parentalcontrol.core.sync.android.SyncLoop
+import eu.parentalcontrol.core.sync.android.WakeGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,9 +50,14 @@ class RelayChildRepository(
     private val _state = MutableStateFlow(buildState())
     override val state: StateFlow<ChildState> = _state
 
-    private val syncLoop = SyncLoop {
+    /** Notifications Google : en arrière-plan, la synchro dort jusqu'au signal de réveil du relais. */
+    val wakeGate = WakeGate()
+    private val push = PushRegistration(context, wakeGate, link::registerPushToken)
+
+    private val syncLoop = SyncLoop(beforeStep = wakeGate::awaitTurn, afterStep = wakeGate::stepDone) {
         if (link.pairing() == LinkPairing.NotPaired) return@SyncLoop false
-        val events = link.sync(waitSeconds = 25)
+        push.ensureRegistered()
+        val events = link.sync(waitSeconds = wakeGate.waitSeconds(25))
         events.forEach(::handle)
         if (link.pairing() == LinkPairing.Paired) reportProtectionIfNeeded()
         publish()
@@ -61,10 +68,22 @@ class RelayChildRepository(
         syncLoop.start(scope)
     }
 
+    /** Google a donné un nouveau jeton de notification : il sera transmis au relais au prochain tour. */
+    fun pushTokenChanged() {
+        push.invalidate()
+        wakeGate.wake()
+    }
+
+    /** Une alerte attend d'être envoyée : réveille la synchro si elle dort (arrière-plan). */
+    fun flushSoon() {
+        wakeGate.wake()
+    }
+
     override suspend fun pairWithCode(code: String): Boolean = withContext(Dispatchers.IO) {
         try {
             link.claim(code)
             update { LocalChildData(consent = it.consent) }
+            push.invalidate()
             true
         } catch (e: InvalidPairingCodeException) {
             false

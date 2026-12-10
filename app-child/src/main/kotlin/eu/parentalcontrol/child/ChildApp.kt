@@ -25,7 +25,9 @@ import eu.parentalcontrol.core.sync.ChildLink
 import eu.parentalcontrol.core.sync.HttpRelayApi
 import eu.parentalcontrol.core.sync.StoredEvidenceVault
 import eu.parentalcontrol.core.sync.android.KeystoreSecureStorage
+import eu.parentalcontrol.core.sync.android.PushSupport
 import eu.parentalcontrol.core.sync.android.RelaySettings
+import eu.parentalcontrol.core.sync.android.followProcessLifecycle
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -61,8 +63,12 @@ class ChildApp : Application(), CaptureSinkProvider {
 
     override fun onCreate() {
         super.onCreate()
+        // Notifications Google (signal de réveil sans contenu), si firebase/google-services.json est fourni.
+        PushSupport.init(this)
         // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
-        ChildServices.repository(this)
+        (ChildServices.repository(this) as? RelayChildRepository)?.wakeGate?.followProcessLifecycle()
+        // Ici et pas seulement à l'ouverture : un signal de réveil peut lancer l'appli en arrière-plan.
+        ChildServices.startNotifications(this)
         // Navigateurs non surveillés : contrôle au démarrage, puis à chaque installation d'appli.
         browsersWatcher.watchInstalls { analysisExecutor.execute(::checkBrowsers) }
         analysisExecutor.execute(::checkBrowsers)
@@ -106,7 +112,11 @@ class ChildApp : Application(), CaptureSinkProvider {
         // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
         // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
         childLink.publishAlert(alert)
-        (ChildServices.repository(this) as? RelayChildRepository)?.recordAlertSent(alert)
+        (ChildServices.repository(this) as? RelayChildRepository)?.run {
+            recordAlertSent(alert)
+            // Si l'envoi direct a échoué, la synchro (même endormie) réessaie tout de suite.
+            flushSoon()
+        }
     }
 
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.

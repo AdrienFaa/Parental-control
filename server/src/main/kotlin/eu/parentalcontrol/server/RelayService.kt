@@ -157,9 +157,11 @@ class RelayService(
 
     fun me(device: DeviceRow) = device.toDto()
 
-    fun setPushToken(device: DeviceRow, pushToken: String?) {
+    /** Renvoie vrai si le relais envoie vraiment les signaux de réveil (FCM configuré). */
+    fun setPushToken(device: DeviceRow, pushToken: String?): Boolean {
         require((pushToken?.length ?: 0) <= 4096) { "Jeton de push trop long" }
-        store.setPushToken(device.id, pushToken)
+        store.setPushToken(device.id, pushToken?.takeIf { it.isNotBlank() })
+        return push.isEnabled && !pushToken.isNullOrBlank()
     }
 
     fun removeDevice(parent: DeviceRow, deviceId: String) {

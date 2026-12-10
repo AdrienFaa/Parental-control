@@ -10,6 +10,10 @@ import java.time.Duration
  * - RELAY_DB : fichier SQLite, `data/relay.db` par défaut. Plus tard : PostgreSQL chez un hébergeur UE.
  * - SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD, SMTP_FROM : envoi du code de connexion par e-mail
  *   (ex. Brevo, prestataire français, offre gratuite). Sans SMTP_HOST, le code s'affiche dans la console.
+ * - Notifications Google (FCM), compte de service Firebase, au choix :
+ *   RELAY_FCM_SERVICE_ACCOUNT_B64 (fichier JSON en base64, utilisé sur Scaleway), FCM_SERVICE_ACCOUNT_JSON (contenu)
+ *   ou FCM_SERVICE_ACCOUNT_FILE (chemin du fichier). Sans aucun des trois : pas de signal, les applis restent en
+ *   « long polling ».
  */
 data class RelayConfig(
     val host: String = "127.0.0.1",
@@ -22,6 +26,7 @@ data class RelayConfig(
     val maxQueuedMessagesPerDevice: Int = 1000,
     val maxChildrenPerAccount: Int = 10,
     val smtp: SmtpConfig? = null,
+    val fcmServiceAccountJson: String? = null,
 ) {
     companion object {
         fun fromEnvironment(env: Map<String, String> = System.getenv()) = RelayConfig(
@@ -37,8 +42,21 @@ data class RelayConfig(
                     from = env["SMTP_FROM"] ?: env["SMTP_USER"].orEmpty(),
                 )
             },
+            fcmServiceAccountJson = fcmJson(env),
         )
+
+        private fun fcmJson(env: Map<String, String>): String? {
+            env["RELAY_FCM_SERVICE_ACCOUNT_B64"]?.takeIf { it.isNotBlank() }?.let {
+                return String(java.util.Base64.getMimeDecoder().decode(it.trim()), Charsets.UTF_8)
+            }
+            env["FCM_SERVICE_ACCOUNT_JSON"]?.takeIf { it.isNotBlank() }?.let { return it }
+            return env["FCM_SERVICE_ACCOUNT_FILE"]?.takeIf { it.isNotBlank() }?.let { java.io.File(it).readText() }
+        }
     }
+
+    /** Ne jamais afficher la clé du compte de service. */
+    override fun toString() =
+        "RelayConfig(host=$host, port=$port, databasePath=$databasePath, smtp=$smtp, fcm=${fcmServiceAccountJson != null})"
 }
 
 /** Serveur d'envoi d'e-mails (STARTTLS). Le mot de passe ne doit jamais être commité. */

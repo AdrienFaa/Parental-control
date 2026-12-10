@@ -12,6 +12,7 @@ import eu.parentalcontrol.core.sync.api.LoginStartRequest
 import eu.parentalcontrol.core.sync.api.LoginVerifyRequest
 import eu.parentalcontrol.core.sync.api.OutgoingEnvelope
 import eu.parentalcontrol.core.sync.api.PushTokenRequest
+import eu.parentalcontrol.core.sync.api.PushTokenResponse
 import eu.parentalcontrol.core.sync.api.RelayProtocol
 import eu.parentalcontrol.core.sync.api.SendRequest
 import eu.parentalcontrol.core.sync.api.SendResponse
@@ -58,9 +59,8 @@ class HttpRelayApi(baseUrl: String) : RelayApi {
         call<Unit>("DELETE", "/devices/${enc(deviceId)}", token)
     }
 
-    override fun setPushToken(token: String, pushToken: String?) {
-        call<Unit>("PUT", "/devices/me/push", token, body(PushTokenRequest(pushToken)))
-    }
+    override fun setPushToken(token: String, pushToken: String?): Boolean =
+        call<PushTokenResponse>("PUT", "/devices/me/push", token, body(PushTokenRequest(pushToken))).pushEnabled
 
     override fun deleteAccount(token: String) {
         call<Unit>("DELETE", "/account", token)
@@ -120,7 +120,12 @@ class HttpRelayApi(baseUrl: String) : RelayApi {
                 throw RelayException(status, reason ?: "Erreur du serveur ($status)")
             }
             @Suppress("UNCHECKED_CAST")
-            return if (deserializer == Unit.serializer()) Unit as T else json.decodeFromString(deserializer, text)
+            return when {
+                deserializer == Unit.serializer() -> Unit as T
+                // Réponse vide (ancien relais, 204) : valeurs par défaut.
+                text.isBlank() -> json.decodeFromString(deserializer, "{}")
+                else -> json.decodeFromString(deserializer, text)
+            }
         } catch (e: IOException) {
             throw RelayException(0, "Serveur injoignable", e)
         } finally {

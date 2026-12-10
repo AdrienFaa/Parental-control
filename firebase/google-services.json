@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "168144284369",
+    "project_id": "mistercharles-5c0d9",
+    "storage_bucket": "mistercharles-5c0d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:168144284369:android:8395384b5dbc26118c33f0",
+        "android_client_info": {
+          "package_name": "eu.parentalcontrol.child"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsh_f_IW9uIQ70LPHhhnKc2RfbcvRM9SE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:168144284369:android:8dcb7ecfb7ed94688c33f0",
+        "android_client_info": {
+          "package_name": "eu.parentalcontrol.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsh_f_IW9uIQ70LPHhhnKc2RfbcvRM9SE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

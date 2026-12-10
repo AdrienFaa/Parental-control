@@ -11,6 +11,8 @@ captures/
 *.keystore
 *.jks
 google-services.json
+# Sauf la configuration Firebase des deux applis (identifiants publics, pas de secret).
+!/firebase/google-services.json
 
 # Modèle IA généré par ml/export_onnx.py (trop gros pour Git)
 app-child/src/main/assets/ml/
