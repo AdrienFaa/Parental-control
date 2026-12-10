@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +34,8 @@ import eu.parentalcontrol.core.model.CapturedText
 import eu.parentalcontrol.core.model.Direction
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.ui.AppTheme
+import eu.parentalcontrol.core.ui.PrimaryButton
+import eu.parentalcontrol.core.ui.SecondaryButton
 import java.time.Instant
 import kotlin.concurrent.thread
 
@@ -76,18 +77,16 @@ class ModelBenchmarkActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Phrase à tester") },
                         )
-                        Button(onClick = ::analyse, enabled = !busy && phrase.isNotBlank()) { Text("Analyser") }
+                        SecondaryButton("Analyser", ::analyse, enabled = !busy && phrase.isNotBlank())
                         if (verdict.isNotEmpty()) SelectionContainer { Text(verdict) }
                         HorizontalDivider()
                         Text("Simuler un message reçu", style = MaterialTheme.typography.titleMedium)
                         Text("Fait comme si la phrase ci-dessus arrivait dans WhatsApp. Si elle est grave, une vraie alerte part vers le téléphone du parent.")
-                        Button(onClick = ::simulate, enabled = phrase.isNotBlank()) { Text("Simuler un message WhatsApp reçu") }
+                        PrimaryButton("Simuler un message WhatsApp reçu", ::simulate, enabled = phrase.isNotBlank())
                         if (simulation.isNotEmpty()) Text(simulation)
                         HorizontalDivider()
                         Text("Vitesse sur ce téléphone", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = ::benchmark, enabled = !busy) {
-                            Text(if (busy) "Calcul en cours…" else "Lancer la mesure")
-                        }
+                        SecondaryButton(if (busy) "Calcul en cours…" else "Lancer la mesure", ::benchmark, enabled = !busy)
                         if (report.isNotEmpty()) SelectionContainer { Text(report, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
@@ -165,6 +164,6 @@ class ModelBenchmarkActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val MISSING = "Modèle absent de cet APK : utiliser l'APK produit par le workflow « Prototype IA »."
+        const val MISSING = "Modèle IA absent de cet APK : seuls les mots-clés sont utilisés. Utiliser l'APK du workflow « APK de test » (avec le modèle)."
     }
 }
