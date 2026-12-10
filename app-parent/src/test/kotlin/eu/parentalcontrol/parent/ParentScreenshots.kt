@@ -49,7 +49,7 @@ import java.time.ZoneId
 /** Captures des écrans Parent avec des données fictives : `SCREENSHOTS_DIR=… ./gradlew :app-parent:testDebugUnitTest`. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w390dp-h844dp-xhdpi", application = android.app.Application::class)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi", application = android.app.Application::class)
 class ParentScreenshots {
     @get:Rule val rule = createComposeRule()
 

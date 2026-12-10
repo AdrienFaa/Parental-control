@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 class ChatTextsTest {
     @Test fun sentMessage() {
         assertEquals(
-            "Charles a identifié qu'un message que tu as envoyé sur WhatsApp est grave. " +
+            "MisterCharles a identifié qu'un message que tu as envoyé sur WhatsApp est grave. " +
                 "Est-ce que je le regarde, ou préfères-tu qu'on en parle d'abord ?",
             ChatTexts.parentRequest(alert("a", source = SourceApp.WHATSAPP, direction = Direction.OUTGOING)),
         )
@@ -17,7 +17,7 @@ class ChatTextsTest {
 
     @Test fun receivedAndUnknown() {
         assert(ChatTexts.parentRequest(alert("a", direction = Direction.INCOMING)).contains("que tu as reçu sur Instagram"))
-        assert(ChatTexts.parentRequest(alert("a")).startsWith("Charles a identifié qu'un message sur Instagram"))
+        assert(ChatTexts.parentRequest(alert("a")).startsWith("MisterCharles a identifié qu'un message sur Instagram"))
     }
 
     @Test fun onlyTwoReplies() {

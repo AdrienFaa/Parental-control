@@ -59,3 +59,9 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Les captures d'écran (Robolectric, lourdes) ne tournent que sur demande : SCREENSHOTS_DIR=… ./gradlew :app-parent:testDebugUnitTest
+val screenshotsDir: String? = providers.environmentVariable("SCREENSHOTS_DIR").orNull
+tasks.withType<Test>().configureEach {
+    if (screenshotsDir == null) exclude("**/*Screenshots*")
+}

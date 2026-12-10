@@ -10,7 +10,7 @@ les données de l'enfant.
 
 - Porteur du projet : Adrien. Langue de travail : **français** (échanges, commentaires, textes d'interface).
   Les identifiants de code restent en anglais.
-- **Nom affiché : « Charles »** (choix d'Adrien du 10/12/2026, après « Lumi » puis « Charlie »). Il n'est écrit
+- **Nom affiché : « MisterCharles »** (choix d'Adrien du 10/12/2026, après Lumi, Charlie, Charles et MrCharles). Il n'est écrit
   qu'à deux endroits : `Brand.NAME` (`core/presentation`) et les `app_name` des deux applis. Le package technique
   reste neutre (`eu.parentalcontrol`). Ne pas inventer d'autre nom. Ne jamais utiliser « WAF ».
 
@@ -92,7 +92,7 @@ Principes :
 - Notification parent : courte = nombre + points par enfant, sans nature (écran verrouillé, `publicVersion`) ;
   développée = nature de chaque alerte. Les alertes graves sont toujours immédiates (`NotificationPolicy`).
 - Le message déclencheur affiché au parent n'est jamais gardé dans l'état : il vit le temps de l'affichage.
-- Genre de l'enfant inconnu : formulations neutres (« Charles a identifié… », « en parler ensemble »).
+- Genre de l'enfant inconnu : formulations neutres (« MisterCharles a identifié… », « en parler ensemble »).
 - Captures : `SCREENSHOTS_DIR=/tmp/captures ./gradlew :app-parent:testDebugUnitTest` (Robolectric, sans émulateur).
 
 ### Détection IA (sans données d'entraînement)
