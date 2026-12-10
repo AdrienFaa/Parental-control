@@ -53,6 +53,11 @@ un avec l'appli Enfant) : ils parlent au même serveur.
 3. Dans l'appli, l'adresse du serveur devient celle du PC, par exemple `http://192.168.1.20:8080`
    (commande `ipconfig` pour la trouver).
 
+## Depuis les téléphones d'amis (n'importe où)
+
+Voir [`docs/test-entre-amis.md`](../docs/test-entre-amis.md) : tunnel gratuit Tailscale Funnel (adresse HTTPS
+fixe, aucun port à ouvrir sur la box), APK fabriqués par GitHub avec cette adresse, envoi des codes par e-mail.
+
 ## Réglages (variables d'environnement)
 
 | Variable | Défaut | Rôle |
@@ -60,6 +65,7 @@ un avec l'appli Enfant) : ils parlent au même serveur.
 | `RELAY_HOST` | `127.0.0.1` | Adresse d'écoute. `0.0.0.0` pour un vrai téléphone en Wi-Fi. |
 | `RELAY_PORT` | `8080` | Port. |
 | `RELAY_DB` | `data/relay.db` | Fichier de la base SQLite. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | (vide) | Envoi des codes par e-mail (ex. Brevo). Sans `SMTP_HOST` : code affiché dans la console. |
 
 ## Plus tard : déploiement en Europe (non fait)
 
@@ -68,7 +74,6 @@ Prévu, pas encore nécessaire pour le MVP :
 - Héberger l'image Docker (`server/Dockerfile`) chez un hébergeur français (Scaleway Paris prévu,
   OVHcloud en alternative), derrière HTTPS.
 - Remplacer SQLite par PostgreSQL (le SQL est déjà standard).
-- Brancher un vrai envoi d'e-mail (prestataire européen) à la place de `ConsoleMailer`.
 - Brancher Firebase Cloud Messaging (signal de réveil sans contenu) à la place de `LoggingPushNotifier`.
   En attendant, les applis ouvertes attendent leurs messages en direct (« long polling »).
 - Contrats de sous-traitance (DPA), registre des traitements, analyse d'impact (AIPD).

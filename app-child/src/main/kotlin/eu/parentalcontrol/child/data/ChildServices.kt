@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import eu.parentalcontrol.child.ChildApp
 import eu.parentalcontrol.child.MainActivity
 import eu.parentalcontrol.child.R
 import eu.parentalcontrol.child.capture.MessagingAccessibilityService
@@ -28,8 +29,14 @@ import kotlinx.coroutines.launch
 object ChildServices {
     @Volatile private var repo: ChildRepository? = null
 
+    /** Données réelles : appairage et échanges chiffrés via le relais (DemoChildRepository reste pour les démos). */
     fun repository(context: Context): ChildRepository =
-        repo ?: synchronized(this) { repo ?: DemoChildRepository(context.applicationContext).also { repo = it } }
+        repo ?: synchronized(this) {
+            repo ?: run {
+                val app = context.applicationContext as ChildApp
+                RelayChildRepository(app, app.childLink) { isProtectionEnabled(app) }
+            }.also { repo = it }
+        }
 
     const val ACTION_OPEN_CHAT = "eu.parentalcontrol.child.OPEN_CHAT"
     private const val CHANNEL_PARENTS = "parents"

@@ -12,6 +12,14 @@ android {
 
     defaultConfig {
         minSdk = 26
+        // Adresse du relais intégrée aux applis. Par défaut : le PC vu depuis l'émulateur.
+        // Pour des APK de test à envoyer : ./gradlew assembleDebug -PrelayUrl=https://mon-pc.mon-reseau.ts.net
+        val relayUrl = providers.gradleProperty("relayUrl").getOrElse("http://10.0.2.2:8080")
+        buildConfigField("String", "RELAY_URL", "\"$relayUrl\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

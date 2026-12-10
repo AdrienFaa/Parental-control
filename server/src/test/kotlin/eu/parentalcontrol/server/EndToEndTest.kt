@@ -93,7 +93,7 @@ class EndToEndTest {
 
         // « Voir le message » : demande chiffrée, réponse automatique de l'enfant.
         parent.requestEvidence(childId, "a1")
-        child.sync()
+        assertEquals(ChildEvent.EvidenceShared("a1", sent = true), child.sync().single())
         val evidence = parent.sync().filterIsInstance<ParentEvent.EvidenceReceived>().single()
         assertEquals("message déclencheur", evidence.text)
 
@@ -107,6 +107,14 @@ class EndToEndTest {
         val reply = parent.sync().filterIsInstance<ParentEvent.ChatReplied>().single()
         assertEquals(requestId, reply.requestId)
         assertEquals(2, reply.replyIndex)
+
+        // Accord de l'enfant et état de la protection, prénom et réglages envoyés à l'enfant.
+        child.sendStatus(consentGiven = true, protectionActive = true)
+        val status = parent.sync().filterIsInstance<ParentEvent.ChildStatusReceived>().single()
+        assertEquals(true, status.consentGiven)
+        parent.sendProfile(childId, "Léa", listOf("HARASSMENT"), listOf("WHATSAPP"))
+        val profile = child.sync().filterIsInstance<ChildEvent.ProfileUpdated>().single()
+        assertEquals("Léa", profile.firstName)
 
         // Tout a été lu : le serveur n'a plus rien en stock.
         assertEquals(0, store.countQueued(childId))

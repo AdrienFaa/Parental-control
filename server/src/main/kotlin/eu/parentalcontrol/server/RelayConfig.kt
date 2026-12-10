@@ -8,7 +8,8 @@ import java.time.Duration
  * - RELAY_HOST : 127.0.0.1 par défaut (seul le PC et ses émulateurs y accèdent). 0.0.0.0 pour un vrai téléphone en Wi-Fi.
  * - RELAY_PORT : 8080.
  * - RELAY_DB : fichier SQLite, `data/relay.db` par défaut. Plus tard : PostgreSQL chez un hébergeur UE.
- * - RELAY_MAILER : `console` (le code de connexion s'affiche dans la console). Un vrai prestataire e-mail UE viendra au déploiement.
+ * - SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD, SMTP_FROM : envoi du code de connexion par e-mail
+ *   (ex. Brevo, prestataire français, offre gratuite). Sans SMTP_HOST, le code s'affiche dans la console.
  */
 data class RelayConfig(
     val host: String = "127.0.0.1",
@@ -20,12 +21,27 @@ data class RelayConfig(
     val maxLoginAttempts: Int = 5,
     val maxQueuedMessagesPerDevice: Int = 1000,
     val maxChildrenPerAccount: Int = 10,
+    val smtp: SmtpConfig? = null,
 ) {
     companion object {
         fun fromEnvironment(env: Map<String, String> = System.getenv()) = RelayConfig(
             host = env["RELAY_HOST"] ?: "127.0.0.1",
             port = env["RELAY_PORT"]?.toIntOrNull() ?: 8080,
             databasePath = env["RELAY_DB"] ?: "data/relay.db",
+            smtp = env["SMTP_HOST"]?.takeIf { it.isNotBlank() }?.let { host ->
+                SmtpConfig(
+                    host = host,
+                    port = env["SMTP_PORT"]?.toIntOrNull() ?: 587,
+                    user = env["SMTP_USER"].orEmpty(),
+                    password = env["SMTP_PASSWORD"].orEmpty(),
+                    from = env["SMTP_FROM"] ?: env["SMTP_USER"].orEmpty(),
+                )
+            },
         )
     }
+}
+
+/** Serveur d'envoi d'e-mails (STARTTLS). Le mot de passe ne doit jamais être commité. */
+data class SmtpConfig(val host: String, val port: Int, val user: String, val password: String, val from: String) {
+    override fun toString() = "SmtpConfig(host=$host, port=$port, from=$from)"
 }

@@ -15,6 +15,7 @@ ktor = "3.6.2"
 kotlinxSerialization = "1.13.0"
 sqliteJdbc = "3.55.0.0"
 logback = "1.6.8"
+angusMail = "2.0.5"
 zxing = "3.5.3"
 robolectric = "4.18.1"
 
@@ -45,6 +46,7 @@ ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", versio
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angusMail" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 # Génération du QR code d'appairage (Apache-2.0, sans réseau ni analytics).
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }

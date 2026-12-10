@@ -5,6 +5,7 @@ import eu.parentalcontrol.core.crypto.PublicIdentity
 import eu.parentalcontrol.core.crypto.TinkEndToEndCipher
 import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.core.model.AlertCategory
+import eu.parentalcontrol.core.model.Direction
 import eu.parentalcontrol.core.model.PrivacyPolicy
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
@@ -25,6 +26,9 @@ sealed interface ParentEvent {
     }
 
     data class ChatReplied(val childDeviceId: String, val requestId: String, val replyIndex: Int, val at: Instant) : ParentEvent
+
+    /** Accord de l'enfant et état de la protection sur son téléphone. */
+    data class ChildStatusReceived(val childDeviceId: String, val consentGiven: Boolean?, val protectionActive: Boolean, val at: Instant) : ParentEvent
 }
 
 /** Avancement de l'appairage, vu du parent. */
@@ -128,9 +132,15 @@ class ParentLink(
     fun requestEvidence(childDeviceId: String, alertId: String) =
         sendTo(childDeviceId, FamilyMessage.EvidenceRequest(alertId))
 
-    /** Envoie une demande pré-écrite. Renvoie son identifiant, repris dans la réponse de l'enfant. */
-    fun sendChatRequest(childDeviceId: String, promptId: String): String {
-        val requestId = UUID.randomUUID().toString()
+    /** Envoie le prénom et les réglages au téléphone de l'enfant (chiffrés), pour qu'il voie ce qui est surveillé. */
+    fun sendProfile(childDeviceId: String, firstName: String, categories: List<String>, apps: List<String>) =
+        sendTo(childDeviceId, FamilyMessage.ProfileUpdate(firstName, categories, apps))
+
+    /**
+     * Envoie une demande pré-écrite. Renvoie son identifiant, repris dans la réponse de l'enfant.
+     * [requestId] : par exemple l'identifiant de l'alerte concernée.
+     */
+    fun sendChatRequest(childDeviceId: String, promptId: String, requestId: String = UUID.randomUUID().toString()): String {
         sendTo(childDeviceId, FamilyMessage.ChatRequest(requestId, promptId, clock().epochSecond))
         return requestId
     }
@@ -165,8 +175,11 @@ class ParentLink(
                 is FamilyMessage.ChatReply -> events += ParentEvent.ChatReplied(
                     child.deviceId, message.requestId, message.replyIndex, Instant.ofEpochSecond(message.sentAtEpochSeconds),
                 )
+                is FamilyMessage.ChildStatus -> events += ParentEvent.ChildStatusReceived(
+                    child.deviceId, message.consentGiven, message.protectionActive, Instant.ofEpochSecond(message.atEpochSeconds),
+                )
                 // Messages destinés à un enfant : jamais attendus ici.
-                is FamilyMessage.EvidenceRequest, is FamilyMessage.ChatRequest -> Unit
+                is FamilyMessage.EvidenceRequest, is FamilyMessage.ChatRequest, is FamilyMessage.ProfileUpdate -> Unit
             }
         }
         if (newAlerts.isNotEmpty()) saveAlerts(storedAlerts() + newAlerts)
@@ -227,6 +240,7 @@ class ParentLink(
         val source: String,
         val detectedAtEpochSeconds: Long,
         val evidenceAvailable: Boolean,
+        val direction: String = "UNKNOWN",
     ) {
         /** null si l'alerte vient d'une version plus récente de l'appli Enfant (catégorie inconnue ici). */
         fun toAlert(): Alert? = runCatching {
@@ -238,12 +252,13 @@ class ParentLink(
                 source = SourceApp.valueOf(source),
                 detectedAt = Instant.ofEpochSecond(detectedAtEpochSeconds),
                 evidenceAvailable = evidenceAvailable,
+                direction = runCatching { Direction.valueOf(direction) }.getOrDefault(Direction.UNKNOWN),
             )
         }.getOrNull()
 
         companion object {
             fun from(childDeviceId: String, n: FamilyMessage.AlertNotice) =
-                StoredAlert(n.alertId, childDeviceId, n.category, n.severity, n.source, n.detectedAtEpochSeconds, n.evidenceAvailable)
+                StoredAlert(n.alertId, childDeviceId, n.category, n.severity, n.source, n.detectedAtEpochSeconds, n.evidenceAvailable, n.direction)
         }
     }
 

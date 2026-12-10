@@ -16,7 +16,8 @@ fun main() {
     val log = LoggerFactory.getLogger("Relais")
     val config = RelayConfig.fromEnvironment()
     val store = RelayStore.open(config.databasePath)
-    val service = RelayService(store, config, ConsoleMailer(), LoggingPushNotifier())
+    val mailer = config.smtp?.let(::SmtpMailer) ?: ConsoleMailer()
+    val service = RelayService(store, config, mailer, LoggingPushNotifier())
 
     val server = embeddedServer(CIO, host = config.host, port = config.port) {
         relayModule(service)
@@ -32,6 +33,10 @@ fun main() {
 
     log.info("Relais démarré sur http://{}:{}  (base : {})", config.host, config.port, File(config.databasePath).absolutePath)
     log.info("Depuis l'émulateur Android : http://10.0.2.2:{}", config.port)
-    log.info("Les codes de connexion s'affichent ici. Ctrl+C pour arrêter.")
+    if (config.smtp != null) {
+        log.info("Codes de connexion envoyés par e-mail via {}. Ctrl+C pour arrêter.", config.smtp.host)
+    } else {
+        log.info("Les codes de connexion s'affichent ici (pas d'envoi d'e-mail configuré). Ctrl+C pour arrêter.")
+    }
     server.start(wait = true)
 }

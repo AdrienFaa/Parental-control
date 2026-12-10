@@ -22,6 +22,8 @@ sealed interface FamilyMessage {
         val source: String,
         val detectedAtEpochSeconds: Long,
         val evidenceAvailable: Boolean,
+        /** Envoyé ou reçu par l'enfant (OUTGOING, INCOMING, UNKNOWN) : sert au texte de la demande pré-écrite. */
+        val direction: String = "UNKNOWN",
     ) : FamilyMessage
 
     /** Parent -> enfant : « Voir le message ». */
@@ -41,6 +43,22 @@ sealed interface FamilyMessage {
     @Serializable
     @SerialName("chat_request")
     data class ChatRequest(val requestId: String, val promptId: String, val sentAtEpochSeconds: Long) : FamilyMessage
+
+    /**
+     * Enfant -> parent : accord de l'enfant (null = pas encore répondu) et état de la protection
+     * (service d'accessibilité actif ou coupé). Envoyé à chaque changement, et régulièrement comme signe de vie.
+     */
+    @Serializable
+    @SerialName("child_status")
+    data class ChildStatus(val consentGiven: Boolean?, val protectionActive: Boolean, val atEpochSeconds: Long) : FamilyMessage
+
+    /**
+     * Parent -> enfant : prénom et réglages, pour que l'enfant voie ce qui est surveillé (transparence).
+     * Le prénom ne passe que chiffré : le serveur ne le connaît pas.
+     */
+    @Serializable
+    @SerialName("profile")
+    data class ProfileUpdate(val firstName: String, val categories: List<String>, val apps: List<String>) : FamilyMessage
 
     /** Enfant -> parent : réponse choisie parmi les réponses proposées pour cette demande. */
     @Serializable

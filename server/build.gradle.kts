@@ -35,6 +35,8 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.sqlite.jdbc)
     implementation(libs.logback.classic)
+    // Envoi du code de connexion par e-mail (SMTP), si configuré. Sinon : affichage dans la console.
+    implementation(libs.angus.mail)
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.ktor.server.test.host)

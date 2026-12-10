@@ -27,6 +27,12 @@ sealed interface ChildEvent {
 
     /** Le parent a retiré ce téléphone de la famille (ou a supprimé son compte). */
     data object Unpaired : ChildEvent
+
+    /** Prénom et réglages choisis par le parent (catégories et applis surveillées, noms des constantes). */
+    data class ProfileUpdated(val firstName: String, val categories: List<String>, val apps: List<String>) : ChildEvent
+
+    /** Un parent a demandé à voir le message déclencheur de cette alerte : il lui a été envoyé (transparence). */
+    data class EvidenceShared(val alertId: String, val sent: Boolean) : ChildEvent
 }
 
 /** Le code n'existe pas, a expiré ou a déjà servi. */
@@ -100,8 +106,15 @@ class ChildLink(
                 source = alert.source.name,
                 detectedAtEpochSeconds = alert.detectedAt.epochSecond,
                 evidenceAvailable = alert.evidenceAvailable,
+                direction = alert.direction.name,
             ),
         )
+        runCatching { flushOutbox() }
+    }
+
+    /** Prévient le(s) parent(s) : accord de l'enfant et état de la protection. */
+    fun sendStatus(consentGiven: Boolean?, protectionActive: Boolean) {
+        enqueue(FamilyMessage.ChildStatus(consentGiven, protectionActive, clock().epochSecond))
         runCatching { flushOutbox() }
     }
 
@@ -142,12 +155,19 @@ class ChildLink(
                 }
                 when (message) {
                     // Le parent a demandé à voir le message : on le renvoie chiffré pour lui seul.
-                    is FamilyMessage.EvidenceRequest -> sendTo(parent, FamilyMessage.EvidenceResponse(message.alertId, evidence.read(message.alertId)))
+                    is FamilyMessage.EvidenceRequest -> {
+                        val text = evidence.read(message.alertId)
+                        sendTo(parent, FamilyMessage.EvidenceResponse(message.alertId, text))
+                        events += ChildEvent.EvidenceShared(message.alertId, sent = text != null)
+                    }
+                    is FamilyMessage.ProfileUpdate -> events += ChildEvent.ProfileUpdated(message.firstName, message.categories, message.apps)
                     is FamilyMessage.ChatRequest -> {
-                        store.writeList(CHATS, PendingChat.serializer(), pendingChats() + PendingChat(message.requestId, message.promptId, message.sentAtEpochSeconds))
+                        val others = pendingChats().filterNot { it.requestId == message.requestId }
+                        store.writeList(CHATS, PendingChat.serializer(), others + PendingChat(message.requestId, message.promptId, message.sentAtEpochSeconds))
                         events += ChildEvent.ChatRequested(message.requestId, message.promptId, Instant.ofEpochSecond(message.sentAtEpochSeconds))
                     }
-                    is FamilyMessage.AlertNotice, is FamilyMessage.EvidenceResponse, is FamilyMessage.ChatReply -> Unit
+                    is FamilyMessage.AlertNotice, is FamilyMessage.EvidenceResponse, is FamilyMessage.ChatReply,
+                    is FamilyMessage.ChildStatus -> Unit
                 }
             }
             api.ack(token(), inbox.messages.map { it.id })

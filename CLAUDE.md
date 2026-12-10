@@ -86,8 +86,12 @@ Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (impléme
 - Chat MVP sans champ libre : `ChatRequest(promptId)` du parent, `ChatReply(replyIndex)` de l'enfant.
 - `core/crypto` et `core/sync` ne dépendent de Tink qu'en `compileOnly` ; Android reçoit `tink-android`
   via `core/sync-android`.
-- Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), envoi réel
-  des e-mails, second téléphone parent, déploiement UE.
+- Écrans branchés : `RelayParentRepository` (app-parent) et `RelayChildRepository` (app-child) remplacent les
+  dépôts de démo. L'adresse du relais est fixée à la fabrication (`-PrelayUrl=…`, défaut `http://10.0.2.2:8080`).
+- Test chez des amis : tunnel Tailscale Funnel vers le PC + workflow « APK de test » (`docs/test-entre-amis.md`).
+  Codes de connexion par SMTP si `SMTP_HOST` est défini, sinon dans la console.
+- Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), second téléphone
+  parent, déploiement UE.
 
 Principes :
 

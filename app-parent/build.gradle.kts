@@ -45,6 +45,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
     implementation(project(":core:presentation"))
+    // Relais + chiffrement de bout en bout (stockage protégé par l'Android Keystore).
+    implementation(project(":core:sync-android"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

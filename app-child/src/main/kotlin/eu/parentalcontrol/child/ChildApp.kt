@@ -10,19 +10,13 @@ import eu.parentalcontrol.child.detection.LazyTextClassifier
 import eu.parentalcontrol.child.detection.OnDeviceDetector
 import eu.parentalcontrol.core.crypto.EvidenceVault
 import eu.parentalcontrol.core.model.Alert
-import eu.parentalcontrol.core.sync.ChildEvent
+import eu.parentalcontrol.child.data.ChildServices
+import eu.parentalcontrol.child.data.RelayChildRepository
 import eu.parentalcontrol.core.sync.ChildLink
-import eu.parentalcontrol.core.sync.ChildPairing
 import eu.parentalcontrol.core.sync.HttpRelayApi
 import eu.parentalcontrol.core.sync.StoredEvidenceVault
 import eu.parentalcontrol.core.sync.android.KeystoreSecureStorage
 import eu.parentalcontrol.core.sync.android.RelaySettings
-import eu.parentalcontrol.core.sync.android.SyncLoop
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -48,34 +42,18 @@ class ChildApp : Application(), CaptureSinkProvider {
     // Message déclencheur chiffré au repos (clé Android Keystore), effacé après 30 jours.
     private val evidenceVault: EvidenceVault by lazy { StoredEvidenceVault(KeystoreSecureStorage(this, "child_evidence")) }
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
     /**
      * Liaison chiffrée de bout en bout avec le(s) téléphone(s) du parent, via le relais.
-     * Pour l'écran : [ChildLink.claim] (code ou QR), [ChildLink.pairing], [ChildLink.replyToChat].
-     * Appels réseau : hors du thread principal.
+     * Les écrans y accèdent par ChildServices.repository (RelayChildRepository), qui fait aussi tourner la synchro.
      */
     val childLink: ChildLink by lazy {
         ChildLink(HttpRelayApi(RelaySettings(this).url), KeystoreSecureStorage(this, "child_link"), evidenceVault)
     }
 
-    private val _chatRequests = MutableStateFlow<List<ChildEvent.ChatRequested>>(emptyList())
-
-    /** Demandes pré-écrites du parent en attente d'une réponse de l'enfant. */
-    val chatRequests: StateFlow<List<ChildEvent.ChatRequested>> = _chatRequests
-
-    // Tant que le processus vit (le service d'accessibilité le garde actif), on écoute le relais :
-    // envoi des alertes en attente, réponses à « Voir le message », demandes pré-écrites.
-    private val syncLoop = SyncLoop {
-        if (childLink.pairing() == ChildPairing.NotPaired) return@SyncLoop false
-        childLink.sync(waitSeconds = 25)
-        _chatRequests.value = childLink.pendingChatRequests()
-        childLink.pairing() == ChildPairing.Paired
-    }
-
     override fun onCreate() {
         super.onCreate()
-        syncLoop.start(appScope)
+        // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
+        ChildServices.repository(this)
     }
 
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.
@@ -102,6 +80,7 @@ class ChildApp : Application(), CaptureSinkProvider {
             // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
             // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
             childLink.publishAlert(alert)
+            (ChildServices.repository(this) as? RelayChildRepository)?.recordAlertSent(alert)
         }
     }
 

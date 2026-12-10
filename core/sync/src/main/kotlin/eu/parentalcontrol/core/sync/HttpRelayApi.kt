@@ -104,6 +104,8 @@ class HttpRelayApi(baseUrl: String) : RelayApi {
             connection.connectTimeout = 10_000
             connection.readTimeout = readTimeoutSeconds * 1000
             connection.setRequestProperty("Accept", "application/json")
+            // Identifie un client non-navigateur (certains tunnels affichent sinon une page d'avertissement).
+            connection.setRequestProperty("User-Agent", "parental-control-app/1")
             token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
             if (body != null) {
                 connection.doOutput = true
