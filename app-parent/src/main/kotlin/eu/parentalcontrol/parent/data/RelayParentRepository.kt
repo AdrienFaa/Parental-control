@@ -357,7 +357,7 @@ internal data class LocalData(
                             refused = c.optBoolean("refused"),
                             settings = MonitoringSettings(
                                 categories = c.optJSONArray("categories").strings().mapNotNull { n -> AlertCategory.entries.firstOrNull { it.name == n } }.toSet(),
-                                apps = c.optJSONArray("apps").strings().mapNotNull { n -> SourceApp.entries.firstOrNull { it.name == n } }.toSet(),
+                                apps = SourceApp.parseNames(c.optJSONArray("apps").strings()),
                                 sensitivity = Sensitivity.valueOf(c.optString("sensitivity", Sensitivity.CRITICAL_AND_WATCH.name)),
                                 notificationMode = NotificationMode.valueOf(c.optString("notificationMode", NotificationMode.IMMEDIATE.name)),
                                 quietNights = c.optBoolean("quietNights", true),

@@ -3,7 +3,7 @@ package eu.parentalcontrol.child.capture
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * Lit la barre d'adresse d'un navigateur, une fois la recherche ou l'adresse validée.
+ * Lit la barre d'adresse d'un navigateur (ou le champ de recherche de YouTube), une fois la recherche ou l'adresse validée.
  *
  * - Pendant la frappe, la barre a le focus : on ne lit rien (pas d'alerte à chaque lettre).
  * - Après validation, elle perd le focus et affiche l'adresse de la page (ou, dans Chrome, les termes
@@ -24,10 +24,12 @@ internal object BrowserAddressBar {
         "com.sec.android.app.sbrowser" to listOf("location_bar_edit_text"),
         "org.mozilla.firefox" to listOf("mozac_browser_toolbar_url_view", "url_bar_title", "ADDRESSBAR_URL_BOX"),
         "com.opera.browser" to listOf("url_field"),
+        // YouTube : champ de recherche (la recherche validée reste affichée en haut des résultats).
+        "com.google.android.youtube" to listOf("search_edit_text", "search_query"),
     )
 
     /** Morceaux d'identifiant qui désignent une barre d'adresse, pour le repli. */
-    private val FALLBACK_ID_HINTS = listOf("url", "location_bar", "address", "omnibox")
+    private val FALLBACK_ID_HINTS = listOf("url", "location_bar", "address", "omnibox", "search_edit", "search_query")
 
     fun submittedText(root: AccessibilityNodeInfo, packageName: String): String? {
         val node = find(root, packageName) ?: return null

@@ -34,14 +34,14 @@ class DetectionPipelineTest {
         assertFalse(captured("message secret").toString().contains("secret"))
     }
 
-    private fun browser(text: String) = CapturedText(SourceApp.WEB, text, now)
+    private fun browser(text: String) = CapturedText(SourceApp.CHROME, text, now)
 
     @Test
     fun `une recherche pornographique dans un navigateur donne une alerte À surveiller`() {
         val finding = DetectionPipeline(KeywordClassifier()).analyze(browser("https://www.google.com/search?q=free+porn&client=ms-android"))!!
         assertEquals(AlertCategory.SEXUAL_GROOMING, finding.candidate.category)
         assertEquals(Severity.HIGH, finding.candidate.severity)
-        assertEquals(SourceApp.WEB, finding.candidate.source)
+        assertEquals(SourceApp.CHROME, finding.candidate.source)
         // Le message déclencheur gardé est la recherche, pas l'adresse complète.
         assertEquals("Recherche : free porn (google.com)", finding.evidence)
         assertFalse(finding.toString().contains("porn"))
@@ -66,5 +66,15 @@ class DetectionPipelineTest {
     fun `pour un message, analyze garde le texte du message`() {
         val finding = DetectionPipeline(KeywordClassifier()).analyze(captured("je vais te tuer"))!!
         assertEquals("je vais te tuer", finding.evidence)
+    }
+
+    @Test
+    fun `une recherche YouTube est analysée comme une recherche`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        val finding = pipeline.analyze(CapturedText(SourceApp.YOUTUBE, "xnxx video", now))!!
+        assertEquals(AlertCategory.SEXUAL_GROOMING, finding.candidate.category)
+        assertEquals(SourceApp.YOUTUBE, finding.candidate.source)
+        assertEquals("Recherche : xnxx video", finding.evidence)
+        assertNull(pipeline.analyze(CapturedText(SourceApp.YOUTUBE, "tuto minecraft", now)))
     }
 }

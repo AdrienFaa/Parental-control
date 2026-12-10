@@ -107,6 +107,7 @@ class ChildLink(
                 detectedAtEpochSeconds = alert.detectedAt.epochSecond,
                 evidenceAvailable = alert.evidenceAvailable,
                 direction = alert.direction.name,
+                appName = alert.appName,
             ),
         )
         runCatching { flushOutbox() }

@@ -166,13 +166,15 @@ fun AlertDetailScreen(
     }) {
         BackLink("Alertes", onBack)
         SeverityPill(alert.severity)
-        Text(AlertTexts.headline(alert.category, name, alert.direction, alert.source), style = AppType.Headline)
-        SmallText("${AlertTexts.origin(alert.direction, alert.source.labelFr, alert.source.isBrowser)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}")
-        BodyText(AlertTexts.summary(alert.category, name, alert.direction, alert.source), strong = true)
-        OutlinedBox {
-            SmallText(help.label)
-            Text(help.number, style = AppType.BigNumber)
-            SmallText(help.note)
+        Text(AlertTexts.headline(alert, name), style = AppType.Headline)
+        SmallText("${AlertTexts.origin(alert)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}")
+        BodyText(AlertTexts.summary(alert, name), strong = true)
+        help?.let {
+            OutlinedBox {
+                SmallText(it.label)
+                Text(it.number, style = AppType.BigNumber)
+                SmallText(it.note)
+            }
         }
         if (!unavailable) {
             SecondaryButton("En discuter avec $name", onChat)
@@ -203,7 +205,7 @@ fun AlertDetailScreen(
                     SmallText("Seul ce message est affiché, pas la conversation. Votre consultation est indiquée dans l'appli de $name.")
                 }
             }
-        } else {
+        } else if (alert.category.fromText) {
             SmallText("Le message n'est plus disponible : il est effacé du téléphone de $name au bout de 30 jours.")
         }
     }

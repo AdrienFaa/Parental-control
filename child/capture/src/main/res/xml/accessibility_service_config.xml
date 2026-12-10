@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Limité aux applis du MVP : ne jamais élargir à « toutes les applis » sans décision produit.
      Navigateurs (Chrome, Samsung Internet, Firefox, Edge, Opera, Brave) ajoutés sur décision d'Adrien du 10/12/2026 :
-     seule la barre d'adresse est lue (BrowserAddressBar). Garder cette liste identique à SourceApp. -->
+     seule la barre d'adresse est lue (BrowserAddressBar).
+     YouTube ajouté le 10/12/2026 (décision d'Adrien) : seul le champ de recherche est lu. Garder cette liste identique à SourceApp. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowContentChanged|typeViewTextChanged|typeWindowStateChanged|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"
@@ -10,4 +11,4 @@
     android:description="@string/accessibility_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="500"
-    android:packageNames="com.whatsapp,com.instagram.android,com.snapchat.android,com.zhiliaoapp.musically,com.android.chrome,com.sec.android.app.sbrowser,org.mozilla.firefox,com.microsoft.emmx,com.opera.browser,com.brave.browser" />
+    android:packageNames="com.whatsapp,com.instagram.android,com.snapchat.android,com.zhiliaoapp.musically,com.google.android.youtube,com.android.chrome,com.sec.android.app.sbrowser,org.mozilla.firefox,com.microsoft.emmx,com.opera.browser,com.brave.browser" />

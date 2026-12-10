@@ -6,6 +6,8 @@ import eu.parentalcontrol.core.model.AlertCategory.HARASSMENT
 import eu.parentalcontrol.core.model.AlertCategory.HATE_RACISM
 import eu.parentalcontrol.core.model.AlertCategory.SEXUAL_GROOMING
 import eu.parentalcontrol.core.model.AlertCategory.SUICIDE_SELF_HARM
+import eu.parentalcontrol.core.model.AlertCategory.UNMONITORED_BROWSER
+import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.core.model.AlertCategory.VIOLENCE_THREATS
 import eu.parentalcontrol.core.model.Direction
 import eu.parentalcontrol.core.model.SourceApp
@@ -49,11 +51,12 @@ object AlertTexts {
     /** Titre court dans la liste des alertes. Pour un navigateur, le sexuel = contenu pornographique. */
     fun title(category: AlertCategory, source: SourceApp? = null): String = when (category) {
         SUICIDE_SELF_HARM -> "Détresse possible"
-        SEXUAL_GROOMING -> if (source?.isBrowser == true) "Contenu sexuel" else "Contact inquiétant"
+        SEXUAL_GROOMING -> if (source?.isSearch == true) "Contenu sexuel" else "Contact inquiétant"
         HARASSMENT -> "Harcèlement"
         VIOLENCE_THREATS -> "Violence"
         DRUGS_ALCOHOL -> "Drogues ou alcool"
         HATE_RACISM -> "Haine ou racisme"
+        UNMONITORED_BROWSER -> "Navigateur non surveillé"
     }
 
     /** Nature de l'alerte dans la notification développée (visible téléphone déverrouillé). */
@@ -70,6 +73,7 @@ object AlertTexts {
         VIOLENCE_THREATS -> "Violence et menaces"
         DRUGS_ALCOHOL -> "Drogues et alcool"
         HATE_RACISM -> "Haine et racisme"
+        UNMONITORED_BROWSER -> "Navigateur non surveillé installé"
     }
 
     fun topicDescription(category: AlertCategory): String = when (category) {
@@ -79,11 +83,25 @@ object AlertTexts {
         VIOLENCE_THREATS -> "Menaces, bagarres"
         DRUGS_ALCOHOL -> "Achat, vente, consommation"
         HATE_RACISM -> "Propos racistes ou haineux, radicalisation"
+        UNMONITORED_BROWSER -> "Un navigateur que ${Brand.NAME} ne sait pas lire, installé ou déjà présent"
     }
 
     /** Titre du détail d'une alerte. */
+    fun headline(alert: Alert, child: String): String =
+        if (alert.category == UNMONITORED_BROWSER) "$child a installé ${alert.appName ?: "un navigateur"}, que ${Brand.NAME} ne lit pas"
+        else headline(alert.category, child, alert.direction, alert.source)
+
+    fun summary(alert: Alert, child: String): String =
+        if (alert.category == UNMONITORED_BROWSER) unmonitoredSummary(alert.appName)
+        else summary(alert.category, child, alert.direction, alert.source)
+
+    private fun unmonitoredSummary(appName: String?): String =
+        "Les recherches faites dans ${appName ?: "ce navigateur"} ne sont pas analysées. Ce n'est pas forcément pour " +
+            "contourner la protection, mais mieux vaut en parler. Vous pouvez aussi demander de le désinstaller."
+
     fun headline(category: AlertCategory, child: String, direction: Direction, source: SourceApp? = null): String {
-        if (source?.isBrowser == true) return webHeadline(category, child)
+        if (category == UNMONITORED_BROWSER) return "$child a installé un navigateur que ${Brand.NAME} ne lit pas"
+        if (source?.isSearch == true) return webHeadline(category, child)
         return when (category) {
             SUICIDE_SELF_HARM -> "$child semble traverser un moment très difficile"
             SEXUAL_GROOMING -> "Un contact semble chercher à isoler $child"
@@ -97,12 +115,14 @@ object AlertTexts {
                 Direction.OUTGOING -> "$child a envoyé un message haineux"
                 else -> "Un échange contient des propos haineux"
             }
+            UNMONITORED_BROWSER -> error("traité plus haut")
         }
     }
 
     /** Explication sous le titre. Jamais le contenu du message. */
     fun summary(category: AlertCategory, child: String, direction: Direction, source: SourceApp? = null): String {
-        if (source?.isBrowser == true) return webSummary(category, child)
+        if (category == UNMONITORED_BROWSER) return unmonitoredSummary(null)
+        if (source?.isSearch == true) return webSummary(category, child)
         return when (category) {
             SUICIDE_SELF_HARM ->
                 "Un message laisse penser que $child traverse un moment difficile. Ce n'est pas une certitude, " +
@@ -126,6 +146,7 @@ object AlertTexts {
                 else ->
                     "Un message contient des propos racistes, haineux ou extrémistes. Il peut viser $child ou circuler dans un groupe."
             }
+            UNMONITORED_BROWSER -> error("traité plus haut")
         }
     }
 
@@ -137,6 +158,7 @@ object AlertTexts {
         VIOLENCE_THREATS -> "Une recherche évoque de la violence"
         DRUGS_ALCOHOL -> "Une recherche évoque des drogues ou de l'alcool"
         HATE_RACISM -> "Une recherche évoque des idées haineuses"
+        UNMONITORED_BROWSER -> error("pas une recherche")
     }
 
     private fun webSummary(category: AlertCategory, child: String): String = when (category) {
@@ -154,20 +176,29 @@ object AlertTexts {
             "Une recherche sur internet évoque des drogues ou de l'alcool. Ce n'est pas forcément pour en consommer, mais mieux vaut en discuter."
         HATE_RACISM ->
             "Une recherche sur internet évoque des idées racistes, haineuses ou extrémistes. Mieux vaut en parler calmement pour comprendre d'où vient cet intérêt."
+        UNMONITORED_BROWSER -> error("pas une recherche")
     }
 
-    fun helpLine(category: AlertCategory): HelpLine = when (category) {
+    /** Numéro d'aide du détail de l'alerte, ou null quand aucun ne convient. */
+    fun helpLine(category: AlertCategory): HelpLine? = when (category) {
         SUICIDE_SELF_HARM -> HelpLines.SUICIDE
         SEXUAL_GROOMING -> HelpLines.CHILD_IN_DANGER
         HARASSMENT -> HelpLines.CYBER_HARASSMENT
         VIOLENCE_THREATS -> HelpLines.CHILD_IN_DANGER
         DRUGS_ALCOHOL -> HelpLines.DRUGS
         HATE_RACISM -> HelpLines.CYBER_HARASSMENT
+        UNMONITORED_BROWSER -> null
     }
 
-    /** « Message envoyé sur WhatsApp », « WhatsApp » si le sens est inconnu, « Recherche dans un navigateur » pour le web. */
-    fun origin(direction: Direction, appLabel: String, isBrowser: Boolean = false): String = when {
-        isBrowser -> "Recherche dans un navigateur"
+    /** Ligne d'origine du détail d'une alerte. */
+    fun origin(alert: Alert): String = when {
+        alert.category == UNMONITORED_BROWSER -> "Appli installée sur le téléphone"
+        alert.source.isSearch -> "Recherche dans ${alert.source.labelFr}"
+        else -> origin(alert.direction, alert.source.labelFr)
+    }
+
+    /** « Message envoyé sur WhatsApp », « WhatsApp » si le sens est inconnu. */
+    fun origin(direction: Direction, appLabel: String): String = when {
         direction == Direction.OUTGOING -> "Message envoyé sur $appLabel"
         direction == Direction.INCOMING -> "Message reçu sur $appLabel"
         else -> appLabel

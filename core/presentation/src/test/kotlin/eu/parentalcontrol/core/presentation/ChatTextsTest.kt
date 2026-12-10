@@ -27,6 +27,7 @@ class ChatTextsTest {
     }
 
     @Test fun browserSearch() {
-        assert(ChatTexts.parentRequest(alert("a", source = SourceApp.WEB)).contains("une recherche que tu as faite sur internet"))
+        assert(ChatTexts.parentRequest(alert("a", source = SourceApp.CHROME)).contains("une recherche que tu as faite sur internet"))
+        assert(ChatTexts.parentRequest(alert("a", source = SourceApp.YOUTUBE)).contains("une recherche que tu as faite sur YouTube"))
     }
 }

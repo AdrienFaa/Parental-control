@@ -107,7 +107,7 @@ class RelayChildRepository(
                 it.copy(
                     firstName = event.firstName,
                     categories = event.categories.mapNotNull { n -> AlertCategory.entries.firstOrNull { c -> c.name == n } }.toSet(),
-                    apps = event.apps.mapNotNull { n -> SourceApp.entries.firstOrNull { a -> a.name == n } }.toSet(),
+                    apps = SourceApp.parseNames(event.apps),
                 )
             }
             is ChildEvent.EvidenceShared -> if (event.sent) {
@@ -197,7 +197,7 @@ internal data class LocalChildData(
     val consent: Consent = Consent.UNKNOWN,
     val firstName: String? = null,
     val categories: Set<AlertCategory> = AlertCategory.entries.toSet(),
-    val apps: Set<SourceApp> = SourceApp.entries.toSet(),
+    val apps: Set<SourceApp> = SourceApp.monitored.toSet(),
     val sent: List<SentAlert> = emptyList(),
     val viewed: List<ViewedMessage> = emptyList(),
     val answered: Map<String, ChildReply> = emptyMap(),
@@ -235,15 +235,16 @@ internal data class LocalChildData(
                     consent = Consent.valueOf(json.optString("consent", Consent.UNKNOWN.name)),
                     firstName = if (json.isNull("firstName")) null else json.optString("firstName"),
                     categories = json.optJSONArray("categories").strings().mapNotNull { n -> AlertCategory.entries.firstOrNull { it.name == n } }.toSet(),
-                    apps = json.optJSONArray("apps").strings().mapNotNull { n -> SourceApp.entries.firstOrNull { it.name == n } }.toSet(),
-                    sent = json.optJSONArray("sent").objects().map {
+                    apps = SourceApp.parseNames(json.optJSONArray("apps").strings()),
+                    // Une appli inconnue (version plus ancienne ou plus récente) est ignorée, sans effacer le reste.
+                    sent = json.optJSONArray("sent").objects().mapNotNull {
                         SentAlert(
-                            it.getString("id"), AlertCategory.valueOf(it.getString("category")), SourceApp.valueOf(it.getString("source")),
+                            it.getString("id"), AlertCategory.valueOf(it.getString("category")), SourceApp.fromName(it.getString("source")) ?: return@mapNotNull null,
                             Direction.valueOf(it.optString("direction", "UNKNOWN")), Instant.ofEpochSecond(it.getLong("at")),
                         )
                     },
-                    viewed = json.optJSONArray("viewed").objects().map {
-                        ViewedMessage(SourceApp.valueOf(it.getString("source")), Instant.ofEpochSecond(it.getLong("at")))
+                    viewed = json.optJSONArray("viewed").objects().mapNotNull {
+                        ViewedMessage(SourceApp.fromName(it.getString("source")) ?: return@mapNotNull null, Instant.ofEpochSecond(it.getLong("at")))
                     },
                     answered = json.optJSONObject("answered")?.let { o -> o.keys().asSequence().associateWith { ChildReply.valueOf(o.getString(it)) } }.orEmpty(),
                     ended = json.optBoolean("ended"),

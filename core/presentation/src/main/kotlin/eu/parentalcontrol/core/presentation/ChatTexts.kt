@@ -1,6 +1,7 @@
 package eu.parentalcontrol.core.presentation
 
 import eu.parentalcontrol.core.model.Alert
+import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.ChildReply
 import eu.parentalcontrol.core.model.Direction
 
@@ -10,8 +11,13 @@ import eu.parentalcontrol.core.model.Direction
  */
 object ChatTexts {
     fun parentRequest(alert: Alert): String {
-        if (alert.source.isBrowser) {
-            return "${Brand.NAME} a identifié qu'une recherche que tu as faite sur internet est grave. " +
+        if (alert.category == AlertCategory.UNMONITORED_BROWSER) {
+            return "${Brand.NAME} a vu que ${alert.appName ?: "un navigateur"} est installé sur ton téléphone. " +
+                "On peut en parler ?"
+        }
+        if (alert.source.isSearch) {
+            val where = if (alert.source.isBrowser) "sur internet" else "sur ${alert.source.labelFr}"
+            return "${Brand.NAME} a identifié qu'une recherche que tu as faite $where est grave. " +
                 "Est-ce que je la regarde, ou préfères-tu qu'on en parle d'abord ?"
         }
         val which = when (alert.direction) {

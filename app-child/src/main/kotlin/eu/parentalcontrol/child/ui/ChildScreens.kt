@@ -112,14 +112,17 @@ fun WelcomeScreen(onNext: () -> Unit) {
 @Composable
 fun WhatItSeesScreen(state: ChildState, buttonLabel: String, onBack: (() -> Unit)?, onNext: () -> Unit) {
     val apps = SettingsTexts.messagingAppList(state.settings.apps)
-    val topics = AlertCategory.entries.filter { it in state.settings.categories }.joinToString(", ") { AlertTexts.topicLabel(it).lowercase() }
+    val topics = AlertCategory.entries.filter { it.fromText && it in state.settings.categories }.joinToString(", ") { AlertTexts.topicLabel(it).lowercase() }
     AppScreen(actions = { PrimaryButton(buttonLabel, onNext) }) {
         onBack?.let { BackLink(onClick = it) }
         ScreenTitle("Ce que l'appli voit, et ce qu'elle ne voit pas")
         SectionHeader("Elle lit")
         BodyText("Les textes des messages dans $apps, ceux que tu écris et ceux que tu reçois.", strong = true)
-        if (SourceApp.WEB in state.settings.apps) {
-            BodyText("Dans ton navigateur (Chrome, Samsung Internet, Firefox, Edge, Opera, Brave) : ce que tu cherches et l'adresse des sites, une fois validés, même en navigation privée. Pas le contenu des pages.", strong = true)
+        SettingsTexts.searchAppList(state.settings.apps)?.let { searchApps ->
+            BodyText("Dans $searchApps : ce que tu cherches et l'adresse des sites, une fois validés, même en navigation privée. Pas le contenu des pages ni des vidéos.", strong = true)
+        }
+        if (AlertCategory.UNMONITORED_BROWSER in state.settings.categories) {
+            BodyText("La liste des navigateurs installés sur ton téléphone, pour prévenir tes parents si l'un d'eux n'est pas surveillé.", strong = true)
         }
         BodyText("Elle ne repère que les sujets graves, directement sur ton téléphone : $topics.")
         SectionHeader("Elle ne fait pas")
@@ -176,7 +179,7 @@ fun AccessibilityScreen(onOpenSettings: () -> Unit) {
         ScreenTitle("Android va te demander une autorisation.")
         BodyText(
             "Il s'agit du réglage « Accessibilité ». Android affiche un message d'avertissement : c'est normal, il est le même " +
-                "pour toutes les applis. Il permet à ${Brand.NAME} de lire le texte à l'écran, seulement dans WhatsApp, Instagram, Snapchat, TikTok et la barre d'adresse de ton navigateur.",
+                "pour toutes les applis. Il permet à ${Brand.NAME} de lire le texte à l'écran, seulement dans WhatsApp, Instagram, Snapchat, TikTok, la recherche de YouTube et la barre d'adresse de ton navigateur.",
         )
         SmallText("Dans la liste, choisis « Protection des messages », active-la, puis reviens ici. Si tu désactives ce réglage plus tard, tes parents en seront informés.")
     }

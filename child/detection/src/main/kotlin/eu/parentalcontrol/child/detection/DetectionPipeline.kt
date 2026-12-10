@@ -1,6 +1,7 @@
 package eu.parentalcontrol.child.detection
 
 import eu.parentalcontrol.core.model.AlertCategory
+import eu.parentalcontrol.core.model.CaptureMode
 import eu.parentalcontrol.core.model.CapturedText
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
@@ -30,7 +31,7 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
  *
  * Messages : le texte passe par [classifier]. Navigateurs : le texte capté est la barre d'adresse
  * après validation ; on en tire la recherche et le site ([WebSearchExtractor]) avant de les analyser
- * ([WebSearchClassifier]).
+ * ([WebSearchClassifier]). YouTube : le texte capté est la recherche validée, analysée de la même façon.
  */
 class DetectionPipeline(
     private val classifier: TextClassifier,
@@ -39,10 +40,11 @@ class DetectionPipeline(
     private val webClassifier = WebSearchClassifier(classifier)
 
     fun analyze(captured: CapturedText): Finding? {
-        if (!captured.source.isBrowser) {
-            return evaluate(captured)?.let { Finding(it, captured.text) }
-        }
-        val search = WebSearchExtractor.extract(captured.text) ?: return null
+        val search = when (captured.source.captureMode) {
+            CaptureMode.ADDRESS_BAR -> WebSearchExtractor.extract(captured.text)
+            CaptureMode.SEARCH_BOX -> captured.text.trim().takeIf { it.isNotEmpty() }?.let { WebSearch(query = it, host = null) }
+            CaptureMode.MESSAGES, CaptureMode.NONE -> return evaluate(captured)?.let { Finding(it, captured.text) }
+        } ?: return null
         val candidate = pick(webClassifier.classify(search), captured) ?: return null
         return Finding(candidate, search.evidence())
     }
