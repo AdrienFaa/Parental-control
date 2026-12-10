@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Build debug seulement : écran de mesure du modèle IA (prototype). Absent de la version publiée. -->
+<!-- Build debug seulement : écran de test de l'IA (prototype). Absent de la version publiée.
+     Tâche à part : sinon l'icône rouvre l'écran d'accueil de l'appli Enfant déjà ouvert. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
             android:name=".debug.ModelBenchmarkActivity"
             android:exported="true"
-            android:label="Tester l'IA">
+            android:label="Tester l'IA"
+            android:taskAffinity="eu.parentalcontrol.child.debug">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

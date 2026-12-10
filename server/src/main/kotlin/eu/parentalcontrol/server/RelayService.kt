@@ -47,6 +47,11 @@ class RelayService(
     fun startLogin(rawEmail: String) {
         val email = normalizeEmail(rawEmail)
         val now = clock()
+        config.demoLogin?.takeIf { it.email == email }?.let { demo ->
+            // Compte de démonstration : code fixe, pas d'e-mail.
+            store.saveLoginCode(email, hashCode(email, demo.code), now.plus(config.loginCodeValidity), now)
+            return
+        }
         store.loginCode(email)?.let {
             if (it.lastSentAt.plusSeconds(LOGIN_RESEND_SECONDS).isAfter(now)) {
                 throw ApiError(429, "Un code vient d'être envoyé. Réessayez dans une minute.")

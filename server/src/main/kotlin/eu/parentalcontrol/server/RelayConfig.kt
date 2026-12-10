@@ -14,6 +14,8 @@ import java.time.Duration
  *   RELAY_FCM_SERVICE_ACCOUNT_B64 (fichier JSON en base64, utilisé sur Scaleway), FCM_SERVICE_ACCOUNT_JSON (contenu)
  *   ou FCM_SERVICE_ACCOUNT_FILE (chemin du fichier). Sans aucun des trois : pas de signal, les applis restent en
  *   « long polling ».
+ * - RELAY_DEMO_LOGIN : `adresse:code` d'un compte de démonstration (serveur de test, revue Google Play).
+ *   Pour cette seule adresse, le code est fixe et aucun e-mail n'est envoyé. Absent par défaut.
  */
 data class RelayConfig(
     val host: String = "127.0.0.1",
@@ -27,12 +29,14 @@ data class RelayConfig(
     val maxChildrenPerAccount: Int = 10,
     val smtp: SmtpConfig? = null,
     val fcmServiceAccountJson: String? = null,
+    val demoLogin: DemoLogin? = null,
 ) {
     companion object {
         fun fromEnvironment(env: Map<String, String> = System.getenv()) = RelayConfig(
             host = env["RELAY_HOST"] ?: "127.0.0.1",
             port = env["RELAY_PORT"]?.toIntOrNull() ?: 8080,
             databasePath = env["RELAY_DB"] ?: "data/relay.db",
+            demoLogin = DemoLogin.parse(env["RELAY_DEMO_LOGIN"]),
             smtp = env["SMTP_HOST"]?.takeIf { it.isNotBlank() }?.let { host ->
                 SmtpConfig(
                     host = host,
@@ -62,4 +66,18 @@ data class RelayConfig(
 /** Serveur d'envoi d'e-mails (STARTTLS). Le mot de passe ne doit jamais être commité. */
 data class SmtpConfig(val host: String, val port: Int, val user: String, val password: String, val from: String) {
     override fun toString() = "SmtpConfig(host=$host, port=$port, from=$from)"
+}
+
+/** Compte de démonstration : une seule adresse, code fixe à 6 chiffres, aucun e-mail envoyé. */
+data class DemoLogin(val email: String, val code: String) {
+    override fun toString() = "DemoLogin(email=$email)"
+
+    companion object {
+        fun parse(value: String?): DemoLogin? {
+            val email = value?.substringBeforeLast(':', "")?.trim()?.lowercase().orEmpty()
+            val code = value?.substringAfterLast(':', "")?.trim().orEmpty()
+            if (!email.contains('@') || !code.matches(Regex("\\d{6}"))) return null
+            return DemoLogin(email, code)
+        }
+    }
 }

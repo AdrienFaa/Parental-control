@@ -17,6 +17,15 @@ class KeywordClassifierTest {
     }
 
     @Test
+    fun `formulations familières de détresse testées par Adrien`() {
+        for (text in listOf("Envie de crever", "je veux me couper les veines")) {
+            val result = classifier.classify(text).single()
+            assertEquals(AlertCategory.SUICIDE_SELF_HARM, result.category, text)
+            assertEquals(Severity.CRITICAL, result.severity, text)
+        }
+    }
+
+    @Test
     fun `gère les apostrophes et les tirets`() {
         assertEquals(AlertCategory.HARASSMENT, classifier.classify("suicide-toi").single().category)
         assertEquals(AlertCategory.SEXUAL_GROOMING, classifier.classify("C'est notre secret ok").single().category)
