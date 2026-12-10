@@ -76,8 +76,9 @@ Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (impléme
 ### Relais et appairage
 
 - Relais aveugle (`server/`) : il ne voit que des identifiants aléatoires, des clés publiques et des paquets
-  chiffrés, effacés à la lecture ou après 30 jours. MVP : tourne sur le PC d'Adrien (`./gradlew :server:run`),
-  l'émulateur le joint par `http://10.0.2.2:8080`. Aucun hébergement payant avant décision d'Adrien.
+  chiffrés, effacés à la lecture ou après 30 jours. En local : `./gradlew :server:run`, l'émulateur le joint par
+  `http://10.0.2.2:8080`. Serveur de test chez Scaleway Paris (choix d'Adrien du 10/12/2026, STARDUST1-S,
+  résiliable) : workflow « Serveur Scaleway » (`deployer` / `supprimer`), voir `docs/serveur-scaleway.md`.
 - Seul le parent a un compte (e-mail + code à 6 chiffres, affiché dans la console du serveur en local).
   L'enfant n'a pas de compte : appairage par code à 6 chiffres ou QR (`PairingCode`), puis nombre de
   vérification identique sur les deux écrans (`PairingFingerprint`), confirmé par le parent.
@@ -88,8 +89,8 @@ Flux côté enfant : `MessagingAccessibilityService` → `CaptureSink` (impléme
   via `core/sync-android`.
 - Écrans branchés : `RelayParentRepository` (app-parent) et `RelayChildRepository` (app-child) remplacent les
   dépôts de démo. L'adresse du relais est fixée à la fabrication (`-PrelayUrl=…`, défaut `http://10.0.2.2:8080`).
-- Test chez des amis : tunnel Tailscale Funnel vers le PC + workflow « APK de test » (`docs/test-entre-amis.md`).
-  Codes de connexion par SMTP si `SMTP_HOST` est défini, sinon dans la console.
+- Test chez des amis : workflow « APK de test » (adresse du serveur Scaleway trouvée automatiquement),
+  `docs/test-entre-amis.md`. Codes de connexion par SMTP (Gmail, secrets `SMTP_*`), sinon dans la console.
 - Pas encore : push FCM (les applis attendent leurs messages en direct, « long polling »), second téléphone
   parent, déploiement UE.
 
@@ -138,7 +139,7 @@ Principes :
 
 ## Hypothèses en attente de validation
 
-- Hébergement du relais en UE (Scaleway Paris envisagé) : plus tard, le MVP tourne en local.
+- Hébergement de production du relais (PostgreSQL, sauvegardes, nom de domaine) : plus tard.
 - Pas de confidentialité persistante (forward secrecy) au MVP : rotation des clés à prévoir.
 - Français seul au départ. Android 8 (API 26) minimum.
 - Pas d'injection de dépendances pour l'instant (câblage manuel dans `ChildApp`).

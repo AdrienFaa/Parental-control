@@ -1,0 +1,189 @@
+name: Serveur Scaleway
+
+# Crée ou met à jour le relais chez Scaleway (Paris) : petite instance, HTTPS automatique (Caddy),
+# adresse https://<ip>.sslip.io. À lancer à la main : onglet Actions > « Serveur Scaleway » > Run workflow.
+#
+# Secrets GitHub nécessaires (Settings > Secrets and variables > Actions) :
+#   SCW_ACCESS_KEY, SCW_SECRET_KEY, SCW_PROJECT_ID   : clé d'API Scaleway (obligatoires)
+#   SMTP_USER, SMTP_PASSWORD                          : envoi des codes de connexion par e-mail (Gmail par défaut)
+#   SMTP_HOST, SMTP_PORT, SMTP_FROM                   : facultatifs (défaut : smtp.gmail.com, 587, SMTP_USER)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deployer = créer ou mettre à jour ; supprimer = tout effacer chez Scaleway (arrête la facturation)"
+        type: choice
+        options: [deployer, supprimer]
+        default: deployer
+
+concurrency: scaleway
+
+env:
+  SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+  SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+  SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_PROJECT_ID }}
+  SCW_DEFAULT_REGION: fr-par
+  SCW_DEFAULT_ZONE: fr-par-1
+  SERVER_NAME: relais
+  REGISTRY_NAMESPACE: relais-${{ github.repository_id }}
+  PULL_APP_NAME: relais-lecture-registre
+
+jobs:
+  scaleway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Vérifier les secrets
+        run: |
+          for v in SCW_ACCESS_KEY SCW_SECRET_KEY SCW_DEFAULT_PROJECT_ID; do
+            if [ -z "$(printenv $v)" ]; then echo "::error::Secret manquant : $v (voir docs/serveur-scaleway.md)"; exit 1; fi
+          done
+
+      - name: Installer la ligne de commande Scaleway
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/scaleway/scaleway-cli/master/scripts/get.sh | sh
+          scw version
+          ORG=$(scw account project get project-id="$SCW_DEFAULT_PROJECT_ID" -o json | jq -r .organization_id)
+          echo "SCW_DEFAULT_ORGANIZATION_ID=$ORG" >> "$GITHUB_ENV"
+
+      # ---------------------------------------------------------------- Suppression
+      - name: Tout supprimer chez Scaleway
+        if: inputs.action == 'supprimer'
+        run: |
+          SERVER=$(scw instance server list name="$SERVER_NAME" -o json | jq -r '.[0].id // empty')
+          if [ -n "$SERVER" ]; then
+            scw instance server terminate "$SERVER" with-ip=true with-block=true
+            echo "Instance supprimée (avec son adresse IP et son disque)."
+          fi
+          NS=$(scw registry namespace list name="$REGISTRY_NAMESPACE" -o json | jq -r '.[0].id // empty')
+          [ -n "$NS" ] && scw registry namespace delete "$NS" && echo "Registre supprimé."
+          APP=$(scw iam application list name="$PULL_APP_NAME" -o json | jq -r '.[0].id // empty')
+          [ -n "$APP" ] && scw iam application delete "$APP" && echo "Accès au registre supprimé."
+          echo "## Tout est supprimé chez Scaleway : plus rien n'est facturé pour le relais." >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------------------------------------------------------------- Déploiement
+      - uses: actions/setup-java@v5
+        if: inputs.action == 'deployer'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        if: inputs.action == 'deployer'
+
+      - name: Fabriquer et envoyer l'image du serveur
+        if: inputs.action == 'deployer'
+        run: |
+          ./gradlew :server:installDist --stacktrace
+          NS=$(scw registry namespace list name="$REGISTRY_NAMESPACE" -o json | jq -r '.[0].id // empty')
+          if [ -z "$NS" ]; then
+            scw registry namespace create name="$REGISTRY_NAMESPACE" is-public=false > /dev/null
+          fi
+          IMAGE="rg.fr-par.scw.cloud/$REGISTRY_NAMESPACE/relay:latest"
+          echo "$SCW_SECRET_KEY" | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
+          docker build -t "$IMAGE" server/
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Créer l'instance si elle n'existe pas
+        if: inputs.action == 'deployer'
+        run: |
+          SERVER=$(scw instance server list name="$SERVER_NAME" -o json | jq -r '.[0].id // empty')
+          if [ -z "$SERVER" ]; then
+            python3 deploy/scaleway/make_cloud_init.py > /tmp/cloud-init.yaml
+            # La plus petite instance (STARDUST1-S, ~0,50 €/mois + adresse IP) ; DEV1-S si elle est en rupture de stock.
+            for TYPE in STARDUST1-S DEV1-S; do
+              if scw instance server create type="$TYPE" image=ubuntu_noble name="$SERVER_NAME" ip=new \
+                   root-volume=l:10G stopped=true cloud-init=@/tmp/cloud-init.yaml -o json > /tmp/server.json; then
+                echo "Instance créée : $TYPE"
+                echo "SERVER_TYPE=$TYPE" >> "$GITHUB_ENV"
+                break
+              fi
+              echo "::warning::$TYPE indisponible, essai suivant"
+            done
+            SERVER=$(jq -r '.id // empty' /tmp/server.json)
+            [ -n "$SERVER" ] || { echo "::error::Impossible de créer l'instance"; exit 1; }
+            echo "NEW_SERVER=1" >> "$GITHUB_ENV"
+          fi
+          echo "SERVER=$SERVER" >> "$GITHUB_ENV"
+          IP=$(scw instance server get "$SERVER" -o json | jq -r '.public_ip.address // .public_ips[0].address')
+          [ -n "$IP" ] && [ "$IP" != "null" ] || { echo "::error::Pas d'adresse IP publique"; exit 1; }
+          DOMAIN="$(echo "$IP" | tr . -).sslip.io"
+          echo "DOMAIN=$DOMAIN" >> "$GITHUB_ENV"
+
+      - name: Clé de lecture du registre pour l'instance (droits minimaux)
+        if: inputs.action == 'deployer'
+        run: |
+          # Clé réutilisée si l'instance en a déjà une (une clé Scaleway ne se relit pas après sa création).
+          OLD=$(scw instance user-data get server-id="$SERVER" key=relais-env -o json 2>/dev/null | jq -r '.content // empty' | base64 -d 2>/dev/null | sed -n "s/^REGISTRY_PASSWORD='\(.*\)'$/\1/p" || true)
+          if [ -n "$OLD" ]; then
+            echo "::add-mask::$OLD"
+            echo "PULL_KEY=$OLD" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          APP=$(scw iam application list name="$PULL_APP_NAME" -o json | jq -r '.[0].id // empty')
+          if [ -z "$APP" ]; then
+            APP=$(scw iam application create name="$PULL_APP_NAME" description="Lecture du registre par l'instance du relais" -o json | jq -r .id)
+            scw iam policy create name="$PULL_APP_NAME" application-id="$APP" \
+              rules.0.permission-set-names.0=ContainerRegistryReadOnly rules.0.project-ids.0="$SCW_DEFAULT_PROJECT_ID" > /dev/null
+          fi
+          KEY=$(scw iam api-key create application-id="$APP" description="relais" -o json | jq -r .secret_key)
+          echo "::add-mask::$KEY"
+          echo "PULL_KEY=$KEY" >> "$GITHUB_ENV"
+
+      - name: Configuration de l'instance
+        if: inputs.action == 'deployer'
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          q() { printf "%s='%s'\n" "$1" "$(printf '%s' "$2" | sed "s/'/'\\\\''/g")"; }
+          {
+            q DOMAIN "$DOMAIN"
+            q IMAGE "$IMAGE"
+            q REGISTRY_PASSWORD "$PULL_KEY"
+            if [ -n "$SMTP_USER" ]; then
+              q SMTP_HOST "${SMTP_HOST:-smtp.gmail.com}"
+              q SMTP_PORT "${SMTP_PORT:-587}"
+              q SMTP_USER "$SMTP_USER"
+              q SMTP_PASSWORD "$SMTP_PASSWORD"
+              q SMTP_FROM "${SMTP_FROM:-$SMTP_USER}"
+            fi
+          } > /tmp/relais.env
+          scw instance user-data set server-id="$SERVER" key=relais-env content=@/tmp/relais.env > /dev/null
+          rm /tmp/relais.env
+          [ -n "$SMTP_USER" ] || echo "::warning::Pas de SMTP_USER : les codes de connexion ne seront pas envoyés par e-mail."
+
+      - name: Démarrer ou redémarrer
+        if: inputs.action == 'deployer'
+        run: |
+          STATE=$(scw instance server get "$SERVER" -o json | jq -r .state)
+          if [ "$STATE" = "running" ]; then
+            scw instance server reboot "$SERVER" --wait
+          else
+            scw instance server start "$SERVER" --wait
+          fi
+
+      - name: Attendre que le relais réponde
+        if: inputs.action == 'deployer'
+        run: |
+          # Premier démarrage : installation de Docker et certificat HTTPS, quelques minutes.
+          for i in $(seq 1 60); do
+            if curl -sf "https://$DOMAIN/health" | grep -q ok; then
+              echo "Relais en ligne : https://$DOMAIN"
+              {
+                echo "## Relais en ligne"
+                echo "Adresse : **https://$DOMAIN**"
+                echo ""
+                echo "Prochaine étape : Actions > « APK de test » > Run workflow (l'adresse est trouvée automatiquement)."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Le relais ne répond pas sur https://$DOMAIN/health après 10 minutes"
+          exit 1
