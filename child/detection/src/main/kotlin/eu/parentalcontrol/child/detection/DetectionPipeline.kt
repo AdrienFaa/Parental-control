@@ -1,5 +1,7 @@
 package eu.parentalcontrol.child.detection
 
+import eu.parentalcontrol.core.model.ActivityStats
+import eu.parentalcontrol.core.model.ActivityStats.Counter
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.CaptureMode
 import eu.parentalcontrol.core.model.CapturedText
@@ -45,12 +47,29 @@ class DetectionPipeline(
             CaptureMode.SEARCH_BOX -> captured.text.trim().takeIf { it.isNotEmpty() }?.let { WebSearch(query = it, host = null) }
             CaptureMode.MESSAGES, CaptureMode.NONE -> return evaluate(captured)?.let { Finding(it, captured.text) }
         } ?: return null
-        val candidate = pick(webClassifier.classify(search), captured) ?: return null
+        val candidate = pick(timed { webClassifier.classify(search) }, captured) ?: return null
         return Finding(candidate, search.evidence())
     }
 
-    /** Analyse d'un message (sans traitement propre aux navigateurs). */
-    fun evaluate(captured: CapturedText): AlertCandidate? = pick(classifier.classify(captured.text), captured)
+    /**
+     * Analyse d'un message (sans traitement propre aux navigateurs).
+     * Les textes sans mots (heures, chiffres, émojis seuls) ne passent pas par l'IA : économie de batterie.
+     */
+    fun evaluate(captured: CapturedText): AlertCandidate? {
+        if (!worthAnalyzing(captured.text)) {
+            ActivityStats.increment(Counter.TEXTS_TOO_SHORT)
+            return null
+        }
+        return pick(timed { classifier.classify(captured.text) }, captured)
+    }
+
+    private inline fun timed(block: () -> List<Detection>): List<Detection> {
+        val start = System.nanoTime()
+        return block().also {
+            ActivityStats.increment(Counter.TEXTS_ANALYZED)
+            ActivityStats.increment(Counter.ANALYSIS_MS, (System.nanoTime() - start) / 1_000_000)
+        }
+    }
 
     private fun pick(detections: List<Detection>, captured: CapturedText): AlertCandidate? {
         val best = detections
@@ -58,5 +77,17 @@ class DetectionPipeline(
             .maxByOrNull { it.severity }
             ?: return null
         return AlertCandidate(best.category, best.severity, captured.source, captured.capturedAt, best.ruleId)
+    }
+
+    companion object {
+        /** En dessous, le texte ne contient pas de quoi exprimer un danger (« 12:34 », « ok », « 👍👍 »). */
+        const val MIN_LETTERS = 3
+
+        /** Vrai si le texte contient au moins [MIN_LETTERS] lettres (toutes langues). */
+        fun worthAnalyzing(text: String): Boolean {
+            var letters = 0
+            for (c in text) if (Character.isLetter(c) && ++letters >= MIN_LETTERS) return true
+            return false
+        }
     }
 }

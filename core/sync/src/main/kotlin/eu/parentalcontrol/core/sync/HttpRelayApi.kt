@@ -1,5 +1,6 @@
 package eu.parentalcontrol.core.sync
 
+import eu.parentalcontrol.core.model.ActivityStats
 import eu.parentalcontrol.core.sync.api.AckRequest
 import eu.parentalcontrol.core.sync.api.ClaimRequest
 import eu.parentalcontrol.core.sync.api.ClaimResponse
@@ -94,6 +95,8 @@ class HttpRelayApi(baseUrl: String) : RelayApi {
         readTimeoutSeconds: Int,
         deserializer: KSerializer<T>,
     ): T {
+        // Compteur du test batterie (nombre de requêtes seulement, rien sur leur contenu).
+        ActivityStats.increment(ActivityStats.Counter.RELAY_REQUESTS)
         val connection = try {
             URI(base + path).toURL().openConnection() as HttpURLConnection
         } catch (e: IOException) {

@@ -33,4 +33,8 @@ dependencies {
     // Version Android de Tink (même API que la version JVM utilisée par core:crypto à la compilation).
     api(libs.tink.android)
     api(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.core.ktx)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit)
 }

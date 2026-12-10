@@ -24,4 +24,7 @@ android {
 dependencies {
     api(project(":core:model"))
     implementation(libs.androidx.core.ktx)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit)
 }

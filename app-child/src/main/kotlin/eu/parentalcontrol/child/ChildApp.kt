@@ -4,7 +4,9 @@ import android.app.Application
 import eu.parentalcontrol.child.capture.InstalledBrowsersWatcher
 import eu.parentalcontrol.child.detection.InstalledBrowser
 import eu.parentalcontrol.child.detection.UnmonitoredBrowsers
+import eu.parentalcontrol.core.model.ActivityStats
 import eu.parentalcontrol.core.model.AlertCategory
+import eu.parentalcontrol.core.model.CapturedText
 import eu.parentalcontrol.core.model.MonitoringSettings
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
@@ -43,7 +45,11 @@ class ChildApp : Application(), CaptureSinkProvider {
         fallback = KeywordClassifier(),
         // Ne journalise que le type d'erreur, jamais de contenu de message.
         onLoadFailure = { Log.w(TAG, "Modèle IA indisponible, mots-clés utilisés : ${it.javaClass.simpleName}") },
-        loader = { ModelFiles.extract(this)?.let { OnDeviceDetector.load(it) } },
+        // Chargé une seule fois par démarrage de l'appli (compté pour le test batterie).
+        loader = {
+            ActivityStats.increment(ActivityStats.Counter.MODEL_LOADS)
+            ModelFiles.extract(this)?.let { OnDeviceDetector.load(it) }
+        },
     )
 
     private val pipeline = DetectionPipeline(classifier)
@@ -102,6 +108,7 @@ class ChildApp : Application(), CaptureSinkProvider {
     }
 
     private fun sendAlert(alert: Alert) {
+        ActivityStats.increment(ActivityStats.Counter.ALERTS)
         synchronized(pendingAlerts) { pendingAlerts += alert }
         // Envoi chiffré au parent : catégorie, gravité, appli, heure. Jamais le texte.
         // Sans réseau, l'alerte reste en file d'attente chiffrée et repart à la prochaine synchro.
@@ -115,8 +122,11 @@ class ChildApp : Application(), CaptureSinkProvider {
     /** Alertes produites localement (historique de la session, pour l'écran ou le débogage). */
     val pendingAlerts = mutableListOf<Alert>()
 
-    override val captureSink = CaptureSink { captured ->
-        analysisExecutor.execute {
+    override val captureSink = object : CaptureSink {
+        // Appli désactivée par le parent : le service ne lit même pas l'écran.
+        override fun isWanted(source: SourceApp): Boolean = source in settings().apps
+
+        override fun onTextCaptured(captured: CapturedText) = analysisExecutor.execute {
             // Appli désactivée par le parent pour cet enfant : rien n'est analysé.
             val settings = settings()
             if (captured.source !in settings.apps) return@execute

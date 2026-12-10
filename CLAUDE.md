@@ -112,6 +112,10 @@ Principes :
   Les modules Android restent minces.
 - `app-parent` ne dépend jamais de `child/*` : l'appli Parent ne doit pas embarquer le code de capture
   ni demander les permission d'accessibilité.
+- **Batterie** (appli Enfant) : ne lire l'écran que pour une appli suivie et activée, écran allumé, une fois les
+  événements calmés (`CaptureThrottle`) ; ne jamais réanalyser un texte vu (`RecentTextFilter`) ; synchro au
+  quart d'heure écran éteint (`ScreenOffPause`). Compteurs `ActivityStats` (nombres seulement) dans l'écran debug
+  « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
 - Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
   `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
