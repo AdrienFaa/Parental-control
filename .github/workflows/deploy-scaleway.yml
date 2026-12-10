@@ -43,7 +43,9 @@ jobs:
 
       - name: Installer la ligne de commande Scaleway
         run: |
-          curl -fsSL https://raw.githubusercontent.com/scaleway/scaleway-cli/master/scripts/get.sh | sh
+          # Téléchargement authentifié (le script officiel échoue quand l'API GitHub limite les appels anonymes).
+          GH_TOKEN="${{ github.token }}" gh release download -R scaleway/scaleway-cli --pattern '*_linux_amd64' -O /tmp/scw --clobber
+          sudo install -m 755 /tmp/scw /usr/local/bin/scw
           scw version
           # Projet : secret SCW_PROJECT_ID, sinon le projet par défaut de la clé d'API.
           if [ -z "$SCW_DEFAULT_PROJECT_ID" ]; then
