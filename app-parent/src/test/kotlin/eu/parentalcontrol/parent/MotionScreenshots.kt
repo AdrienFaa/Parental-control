@@ -121,6 +121,18 @@ class MotionScreenshots {
         }
     }
 
+    /** Guide d'installation : l'accord arrive à 1,5 s, l'appli est activée à 3,5 s ; puis « Tout est prêt » et ses gouttes. */
+    @Test fun setupFollow() = frames("05_suivi_installation", 12_000) { t ->
+        if (t < 5_500) {
+            eu.parentalcontrol.parent.ui.FollowSetupScreen(
+                "Matteo", eu.parentalcontrol.core.presentation.ChildPhone.CHILD_PHONE,
+                consentGiven = t >= 1_500, enabled = t >= 3_500, onOpenChildApp = null, onNext = {},
+            )
+        } else {
+            eu.parentalcontrol.parent.ui.SetupDoneScreen(child, dropsFrozenAtMs = t - 5_500) {}
+        }
+    }
+
     @Test fun welcome() = frames("01_accueil", 14_400) { t -> WelcomeScreen(dropsFrozenAtMs = t) {} }
 
     private companion object { const val STEP_MS = 100L }

@@ -1,11 +1,17 @@
 package eu.parentalcontrol.parent
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
+import eu.parentalcontrol.core.presentation.SetupGuideTexts
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,6 +51,9 @@ class MainActivity : ComponentActivity() {
                 ParentApp(
                     vm, onExit = { finish() }, onPreviewNotification = ::onPreviewNotification,
                     notificationsOff = notificationsOff, onEnableNotifications = ::enableNotifications,
+                    openChildApp = ::openChildApp,
+                    openChildStore = ::openChildStore,
+                    shareChildStoreLink = ::shareChildStoreLink,
                 )
             }
         }
@@ -99,6 +108,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Guide d'installation, les deux applis sur le même téléphone : ouvre l'appli Enfant et copie le code d'association.
+     * Seul ce paquet est déclaré dans `<queries>` du manifeste (pas de QUERY_ALL_PACKAGES).
+     */
+    private fun openChildApp(code: String?): Boolean {
+        val launch = packageManager.getLaunchIntentForPackage(CHILD_PACKAGE) ?: return false
+        if (code != null) {
+            val clip = ClipData.newPlainText("Code d'association", code)
+            // Android 13+ : contenu sensible, masqué dans l'aperçu du presse-papiers.
+            if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        }
+        startActivity(launch)
+        return true
+    }
+
+    /** Fiche de l'appli Enfant : dans l'appli Play Store si elle est là, sinon dans le navigateur. */
+    private fun openChildStore() {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$CHILD_PACKAGE")).setPackage("com.android.vending")
+        runCatching { startActivity(market) }.onFailure {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SetupGuideTexts.CHILD_STORE_URL))) }
+        }
+    }
+
+    private fun shareChildStoreLink() {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "${SetupGuideTexts.CHILD_APP} : ${SetupGuideTexts.CHILD_STORE_URL}")
+        startActivity(Intent.createChooser(send, SetupGuideTexts.SHARE_LINK))
+    }
+
     private fun onPreviewNotification() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -113,6 +152,8 @@ class MainActivity : ComponentActivity() {
         (application as ParentApplication).notifier.showUnread(vm.repository.state.value)
     }
 }
+
+private const val CHILD_PACKAGE = "eu.parentalcontrol.child"
 
 object AlertNotifierActions {
     const val OPEN_ALERTS = "eu.parentalcontrol.parent.OPEN_ALERTS"

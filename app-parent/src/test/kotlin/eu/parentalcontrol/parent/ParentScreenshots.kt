@@ -21,6 +21,7 @@ import eu.parentalcontrol.core.model.Direction
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertFilter
+import eu.parentalcontrol.core.presentation.ChildPhone
 import eu.parentalcontrol.core.presentation.AlertInbox
 import eu.parentalcontrol.core.presentation.AlertNotificationContent
 import eu.parentalcontrol.core.ui.AppTheme
@@ -91,10 +92,33 @@ class ParentScreenshots {
     @Test fun p02_email() = shot("P02_email") { EmailScreen({}, {}, {}) }
     @Test fun p02b_code() = shot("P02b_code") { CodeScreen("parent@exemple.fr", {}, {}, { true }, {}) }
     @Test fun p03_addChild() = shot("P03_ajout_enfant") { AddChildScreen(false, {}) { _, _ -> } }
-    @Test fun p04_pair() = shot("P04_association") {
-        PairScreen(theoChild.copy(pairing = PairingState.Waiting("472918", "pcpair:1:472918:demo", now)), {}, {}, {})
-    }
+    private val matteoWaiting by lazy { FamilyChild(ChildProfile("matteo", "Matteo", AgeRange.AGE_11_13), pairing = PairingState.Waiting("472918", "pcpair:1:472918:demo", now)) }
+    @Test fun p04_pair() = shot("P04_association") { PairScreen(matteoWaiting, {}, {}, {}) }
     @Test fun p04b_verify() = shot("P04b_verification") { PairScreen(theoChild.copy(pairing = PairingState.Verify("4829 1307 5531")), {}, {}, {}) }
+    // Guide d'installation (G01 à G03) et écran du code dans les deux cas (téléphone de l'enfant, même téléphone).
+    @Test fun g01_install() = shot("G01_installer_enfant") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}, {}, {}) }
+    /** Écran entier (défilement compris), pour la planche de validation. */
+    @Config(qualifiers = "w390dp-h1240dp-xhdpi")
+    @Test fun g01_installFull() = shot("G01_installer_enfant_entier") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}, {}, {}) }
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun g02_childStepsFull() = shot("G02_etapes_enfant_entier") { ChildStepsScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}) }
+    @Test fun g01b_installSamePhone() = shot("G01b_installer_meme_telephone") { InstallChildScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}, {}, {}, {}) }
+    @Test fun g02_childSteps() = shot("G02_etapes_enfant") { ChildStepsScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}) }
+    @Test fun g02b_childStepsSamePhone() = shot("G02b_etapes_meme_telephone") { ChildStepsScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}) }
+    @Test fun g04_pairSamePhone() = shot("P04c_association_meme_telephone") {
+        PairScreen(matteoWaiting, {}, {}, {}, phone = ChildPhone.THIS_PHONE, onOpenChildApp = { true })
+    }
+    @Test fun g04b_verifySamePhone() = shot("P04d_verification_meme_telephone") {
+        PairScreen(matteoWaiting.copy(pairing = PairingState.Verify("4829 1307 5531")), {}, {}, {}, phone = ChildPhone.THIS_PHONE)
+    }
+    @Test fun g03_follow() = shot("G03_suivi_attente") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, false, false, null, {}) }
+    @Test fun g03b_followConsent() = shot("G03b_suivi_accord") { FollowSetupScreen("Matteo", ChildPhone.THIS_PHONE, true, false, {}, {}) }
+    @Test fun g03c_followDone() = shot("G03c_suivi_termine") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, true, true, null, {}) }
+    @Test fun p18_guideTopics() = shot("P18_guide_sujets") { SettingsGuideScreen(1, theoChild, {}, {}, {}, {}) }
+    @Test fun p18a_guideApps() = shot("P18a_guide_applis") { SettingsGuideScreen(2, theoChild, {}, {}, {}, {}) }
+    @Test fun p18b_guideLevel() = shot("P18b_guide_niveau") { SettingsGuideScreen(3, theoChild, {}, {}, {}, {}) }
+    @Test fun p18d_guideNotifications() = shot("P18d_guide_notifications") { SettingsGuideScreen(4, theoChild, {}, {}, {}, {}) }
+    @Test fun p18e_done() = shot("P18e_tout_est_pret") { SetupDoneScreen(theoChild) {} }
     @Test fun p05_refused() = shot("P05_refus") { RefusedScreen("Théo", {}, {}) }
     @Test fun p06_list() = shot("P06_alertes") { WithTabs(true) { AlertListScreen(state, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
     @Test fun p06b_listLea() = shot("P06b_alertes_lea") { WithTabs(true) { AlertListScreen(state, leaChild, AlertFilter.ALL, {}, {}, {}, {}) } }

@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.AgeRange
 import eu.parentalcontrol.core.presentation.Brand
+import eu.parentalcontrol.core.presentation.ChildPhone
+import eu.parentalcontrol.core.presentation.SetupGuideTexts
 import eu.parentalcontrol.core.ui.AppScreen
 import eu.parentalcontrol.core.ui.AppType
 import eu.parentalcontrol.core.ui.BackLink
@@ -137,9 +139,23 @@ fun AddChildScreen(canGoBack: Boolean, onBack: () -> Unit, onAdd: (String, AgeRa
     }
 }
 
+/**
+ * QR code d'association. Masqué tant que l'appli Enfant ne sait pas le scanner (seul le code à 6 chiffres marche) :
+ * passer à true quand le scan existera côté Enfant.
+ */
+const val SHOW_PAIRING_QR = false
+
 /** P04 Associer le téléphone de l'enfant : QR + code, puis comparaison des empreintes. */
 @Composable
-fun PairScreen(child: FamilyChild, onBack: () -> Unit, onConfirm: () -> Unit, onMismatch: () -> Unit) {
+fun PairScreen(
+    child: FamilyChild,
+    onBack: () -> Unit,
+    onConfirm: () -> Unit,
+    onMismatch: () -> Unit,
+    phone: ChildPhone = ChildPhone.CHILD_PHONE,
+    /** Même téléphone : ouvre l'appli Enfant (code copié). Renvoie false si elle n'est pas installée. */
+    onOpenChildApp: ((String) -> Boolean)? = null,
+) {
     val name = child.profile.firstName
     when (val p = child.pairing) {
         is PairingState.Verify -> AppScreen(actions = {
@@ -147,19 +163,29 @@ fun PairScreen(child: FamilyChild, onBack: () -> Unit, onConfirm: () -> Unit, on
             TextLink("Ils sont différents", onMismatch)
         }) {
             ScreenTitle("Vérifiez les nombres")
-            BodyText("Le téléphone de $name affiche aussi ces nombres. S'ils sont identiques, l'association est sûre.")
+            BodyText(if (phone == ChildPhone.THIS_PHONE) SetupGuideTexts.VERIFY_SAME_PHONE else "Le téléphone de $name affiche aussi ces nombres. S'ils sont identiques, l'association est sûre.")
             OutlinedBox(accent = true) {
                 Text(p.fingerprint, style = AppType.BigNumber, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
         }
-        is PairingState.Waiting -> AppScreen {
-            BackLink(onClick = onBack)
-            ScreenTitle("Associer le téléphone de $name")
-            BodyText("Sur son téléphone, ouvrez l'appli ${Brand.NAME} Enfant et scannez ce code, ou saisissez le code à 6 chiffres.")
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                QrCode(p.qrPayload)
-                Text(p.code.chunked(3).joinToString(" "), style = AppType.BigNumber)
-                SmallText("Valable 10 minutes. En attente de $name…")
+        is PairingState.Waiting -> {
+            var openInfo by remember(p.code) { mutableStateOf<String?>(null) }
+            AppScreen(actions = if (phone == ChildPhone.THIS_PHONE && onOpenChildApp != null) {
+                {
+                    SecondaryButton(SetupGuideTexts.OPEN_CHILD_APP, {
+                        openInfo = if (onOpenChildApp(p.code)) SetupGuideTexts.CODE_COPIED else SetupGuideTexts.CHILD_APP_MISSING
+                    })
+                }
+            } else null) {
+                BackLink(onClick = onBack)
+                ScreenTitle("Associer le téléphone de $name")
+                BodyText(SetupGuideTexts.pairBody(phone, name, SHOW_PAIRING_QR))
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (SHOW_PAIRING_QR) QrCode(p.qrPayload)
+                    Text(p.code.chunked(3).joinToString(" "), style = AppType.BigNumber)
+                    SmallText("Valable 10 minutes. En attente de $name…")
+                    openInfo?.let { SmallText(it) }
+                }
             }
         }
         else -> AppScreen { BackLink(onClick = onBack); BodyText("Préparation du code…") }
