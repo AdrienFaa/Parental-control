@@ -14,6 +14,8 @@ import eu.parentalcontrol.core.sync.SecureStorage
 import java.time.Instant
 import eu.parentalcontrol.child.capture.CaptureSink
 import eu.parentalcontrol.child.capture.CaptureSinkProvider
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import eu.parentalcontrol.child.detection.DetectionPipeline
 import eu.parentalcontrol.child.detection.CombinedClassifier
@@ -73,13 +75,19 @@ class ChildApp : Application(), CaptureSinkProvider {
         super.onCreate()
         // Notifications Google (signal de réveil sans contenu), si firebase/google-services.json est fourni.
         PushSupport.init(this)
-        // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
-        (ChildServices.repository(this) as? RelayChildRepository)?.wakeGate?.followProcessLifecycle()
-        // Ici et pas seulement à l'ouverture : un signal de réveil peut lancer l'appli en arrière-plan.
-        ChildServices.startNotifications(this)
-        // Navigateurs non surveillés : contrôle au démarrage, puis à chaque installation d'appli.
-        browsersWatcher.watchInstalls { analysisExecutor.execute(::checkBrowsers) }
-        analysisExecutor.execute(::checkBrowsers)
+        // Hors du fil principal : la création du dépôt (clés Android Keystore, lecture chiffrée) est lente sur un
+        // téléphone modeste ou chargé, et un démarrage trop long fait fermer l'appli (« ne répond pas »).
+        analysisExecutor.execute {
+            // Démarre la synchro avec le relais même sans ouvrir l'appli (le service d'accessibilité garde le processus).
+            val repository = ChildServices.repository(this) as? RelayChildRepository
+            // L'observateur de cycle de vie doit être posé depuis le fil principal.
+            repository?.wakeGate?.let { gate -> Handler(Looper.getMainLooper()).post { gate.followProcessLifecycle() } }
+            // Ici et pas seulement à l'ouverture : un signal de réveil peut lancer l'appli en arrière-plan.
+            ChildServices.startNotifications(this)
+            // Navigateurs non surveillés : contrôle au démarrage, puis à chaque installation d'appli.
+            browsersWatcher.watchInstalls { analysisExecutor.execute(::checkBrowsers) }
+            checkBrowsers()
+        }
     }
 
     private val browsersWatcher by lazy { InstalledBrowsersWatcher(this) }

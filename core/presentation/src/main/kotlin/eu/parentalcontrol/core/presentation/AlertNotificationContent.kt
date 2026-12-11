@@ -46,7 +46,7 @@ data class AlertNotificationContent(
                     Row(
                         tone = alert.severity.dotTone(),
                         nature = "${child.firstName} · ${AlertTexts.nature(alert.category, alert.source)}",
-                        meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
+                        meta = "${alert.severity.labelFr} · ${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
                     )
                 }
             return AlertNotificationContent(title, groups, rows)
