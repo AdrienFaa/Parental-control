@@ -2,6 +2,7 @@ package eu.parentalcontrol.parent
 
 import android.Manifest
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -113,7 +115,10 @@ class MainActivity : ComponentActivity() {
     private fun openChildApp(code: String?): Boolean {
         val launch = packageManager.getLaunchIntentForPackage(CHILD_PACKAGE) ?: return false
         if (code != null) {
-            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Code d'association", code))
+            val clip = ClipData.newPlainText("Code d'association", code)
+            // Android 13+ : contenu sensible, masqué dans l'aperçu du presse-papiers.
+            if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
         }
         startActivity(launch)
         return true

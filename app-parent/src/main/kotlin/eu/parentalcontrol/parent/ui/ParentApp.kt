@@ -61,6 +61,11 @@ fun ParentApp(
     if (paired.none { it.profile.id == vm.selectedChildId }) vm.selectedChildId = paired.firstOrNull()?.profile?.id
     val selected = state.child(vm.selectedChildId)
 
+    // Enfant retiré pendant le guide : retour à l'écran précédent, ou à la racine si le guide a remplacé la pile.
+    val leaveMissingChild: () -> Unit = {
+        if (!vm.back()) vm.reset(if (state.pairedChildren.isEmpty()) Route.AddChild else Route.Alerts)
+    }
+
     val reduced = rememberReducedMotion()
     val shift = with(LocalDensity.current) { Motion.ScreenOffset.roundToPx() }
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
@@ -85,10 +90,12 @@ fun ParentApp(
                     onSignedIn = { vm.reset(if (state.pairedChildren.isEmpty()) Route.AddChild else Route.Alerts) },
                 )
                 Route.AddChild -> AddChildScreen(canGoBack = vm.backStack.size > 1, onBack = { vm.back() }) { name, age ->
+                    // Retour arrière puis nouvelle saisie : l'enfant déjà créé mais jamais associé est remplacé, pas doublé.
+                    state.children.filter { it.pairing == PairingState.NotStarted }.forEach { repo.removeChild(it.profile.id) }
                     val child = repo.addChild(name, age)
                     vm.navigate(Route.InstallChild(child.id))
                 }
-                is Route.InstallChild -> state.child(route.childId)?.let { c ->
+                is Route.InstallChild -> state.child(route.childId).also { if (it == null && active) LaunchedEffect(Unit) { leaveMissingChild() } }?.let { c ->
                     InstallChildScreen(
                         c.profile.firstName, vm.childPhone(route.childId),
                         onPhone = { vm.childPhone[route.childId] = it },
@@ -98,13 +105,13 @@ fun ParentApp(
                         onNext = { vm.navigate(Route.ChildSteps(route.childId)) },
                     )
                 }
-                is Route.ChildSteps -> state.child(route.childId)?.let { c ->
+                is Route.ChildSteps -> state.child(route.childId).also { if (it == null && active) LaunchedEffect(Unit) { leaveMissingChild() } }?.let { c ->
                     ChildStepsScreen(c.profile.firstName, vm.childPhone(route.childId), onBack = { vm.back() }) {
                         scope.launch { repo.startPairing(route.childId) }
                         vm.navigate(Route.Pair(route.childId))
                     }
                 }
-                is Route.FollowSetup -> state.child(route.childId)?.let { c ->
+                is Route.FollowSetup -> state.child(route.childId).also { if (it == null && active) LaunchedEffect(Unit) { leaveMissingChild() } }?.let { c ->
                     if (active) LaunchedEffect(c.pairing) {
                         if (c.pairing == PairingState.Refused) vm.reset(Route.Refused(c.profile.id))
                     }
@@ -116,7 +123,7 @@ fun ParentApp(
                         onNext = { vm.navigate(Route.SettingsGuide(route.childId, 1)) },
                     )
                 }
-                is Route.SettingsGuide -> state.child(route.childId)?.let { c ->
+                is Route.SettingsGuide -> state.child(route.childId).also { if (it == null && active) LaunchedEffect(Unit) { leaveMissingChild() } }?.let { c ->
                     SettingsGuideScreen(
                         route.step, c,
                         onChange = { repo.updateSettings(c.profile.id, it) },
@@ -127,7 +134,7 @@ fun ParentApp(
                         },
                     )
                 }
-                is Route.SetupDone -> state.child(route.childId)?.let { c ->
+                is Route.SetupDone -> state.child(route.childId).also { if (it == null && active) LaunchedEffect(Unit) { leaveMissingChild() } }?.let { c ->
                     SetupDoneScreen(c) { vm.selectChild(c.profile.id); vm.reset(Route.Alerts) }
                 }
                 is Route.Pair -> {
