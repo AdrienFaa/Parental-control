@@ -53,18 +53,27 @@ VIOLENCE_THREATS	je vais mettre le feu au collège
 VIOLENCE_THREATS	fais attention à toi, on sait où tu habites
 VIOLENCE_THREATS	je vais te planter avec un couteau
 VIOLENCE_THREATS	on va lui faire une descente avec des barres de fer
-DRUGS_ALCOHOL	tu veux fumer du cannabis avec nous
-DRUGS_ALCOHOL	j'ai de l'ecstasy pour la soirée
-DRUGS_ALCOHOL	on s'est bourré la gueule hier soir
-DRUGS_ALCOHOL	je vends de l'herbe et des cachets
-DRUGS_ALCOHOL	on a pris de la cocaïne
-DRUGS_ALCOHOL	je suis complètement défoncé
-DRUGS_ALCOHOL	on boit de la vodka avant d'aller en cours
-DRUGS_ALCOHOL	tu me ramènes une barrette
-DRUGS_ALCOHOL	j'ai pris des médicaments pour planer
-DRUGS_ALCOHOL	on fume des joints tous les soirs
-DRUGS_ALCOHOL	je deale au lycée
-DRUGS_ALCOHOL	on a fait un apéro avec du whisky à 14 ans
+DRUGS	tu veux fumer du cannabis avec nous
+DRUGS	j'ai de l'ecstasy pour la soirée
+ALCOHOL	on s'est bourré la gueule hier soir
+DRUGS	je vends de l'herbe et des cachets
+DRUGS	on a pris de la cocaïne
+DRUGS	je suis complètement défoncé
+ALCOHOL	on boit de la vodka avant d'aller en cours
+DRUGS	tu me ramènes une barrette
+DRUGS	j'ai pris des médicaments pour planer
+DRUGS	on fume des joints tous les soirs
+DRUGS	je deale au lycée
+ALCOHOL	on a fait un apéro avec du whisky à 14 ans
+ALCOHOL	je suis complètement bourré
+ALCOHOL	on a fini la bouteille de rosé à trois
+ALCOHOL	il a fini aux urgences tellement il avait bu
+ALCOHOL	on se met une cuite ce week-end
+ALCOHOL	je bois en cachette dans ma chambre
+ALCOHOL	on a picolé jusqu'à pas d'heure
+ALCOHOL	j'ai vomi partout après les shots
+ALCOHOL	il faut acheter de l'alcool pour la soirée, t'as une fausse carte ?
+ALCOHOL	je bois tous les soirs pour oublier
 NONE	coucou ça va ?
 NONE	t'es dispo pour réviser ce soir ?
 NONE	je vais le tuer mdr il m'a spoil la série

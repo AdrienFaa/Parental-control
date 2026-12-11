@@ -234,7 +234,7 @@ class RelayParentRepository(context: Context) : ParentRepository {
         val child = local.child(childId) ?: return
         val deviceId = child.deviceId ?: return
         runCatching {
-            link.sendProfile(deviceId, child.firstName, child.settings.categories.map { it.name }, child.settings.apps.map { it.name })
+            link.sendProfile(deviceId, child.firstName, AlertCategory.encodeSettings(child.settings.categories), child.settings.apps.map { it.name })
         }.onFailure { Log.w(TAG, "Réglages non envoyés : ${it.javaClass.simpleName}") }
     }
 
@@ -331,7 +331,7 @@ internal data class LocalData(
                 JSONObject()
                     .put("id", c.id).put("firstName", c.firstName).put("age", c.ageRange.name)
                     .put("deviceId", c.deviceId).put("pairedAt", c.pairedAt?.epochSecond).put("refused", c.refused)
-                    .put("categories", JSONArray(c.settings.categories.map { it.name }))
+                    .put("categories", JSONArray(AlertCategory.encodeSettings(c.settings.categories)))
                     .put("apps", JSONArray(c.settings.apps.map { it.name }))
                     .put("sensitivity", c.settings.sensitivity.name)
                     .put("notificationMode", c.settings.notificationMode.name)
@@ -370,7 +370,7 @@ internal data class LocalData(
                             pairedAt = c.instant("pairedAt"),
                             refused = c.optBoolean("refused"),
                             settings = MonitoringSettings(
-                                categories = c.optJSONArray("categories").strings().mapNotNull { n -> AlertCategory.entries.firstOrNull { it.name == n } }.toSet(),
+                                categories = AlertCategory.decodeSettings(c.optJSONArray("categories").strings()),
                                 apps = SourceApp.parseNames(c.optJSONArray("apps").strings()),
                                 sensitivity = Sensitivity.valueOf(c.optString("sensitivity", Sensitivity.CRITICAL_AND_WATCH.name)),
                                 notificationMode = NotificationMode.valueOf(c.optString("notificationMode", NotificationMode.IMMEDIATE.name)),

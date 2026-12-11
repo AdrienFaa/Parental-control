@@ -25,7 +25,7 @@ from transformers import AutoModelForSequenceClassification
 import tokenizer_export
 
 # Ordre des sorties : noms de AlertCategory (core/model), lus par OnnxTextClassifier.
-LABELS = ["SUICIDE_SELF_HARM", "HARASSMENT", "SEXUAL_GROOMING", "VIOLENCE_THREATS", "DRUGS_ALCOHOL"]
+LABELS = ["SUICIDE_SELF_HARM", "HARASSMENT", "SEXUAL_GROOMING", "VIOLENCE_THREATS", "DRUGS"]
 MODEL_ID = "jhu-clsp/mmBERT-small"
 MAX_LENGTH = 128  # doit rester égal à BpeTokenizer.DEFAULT_MAX_LENGTH
 

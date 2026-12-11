@@ -33,7 +33,7 @@ from export_onnx import GOLDEN_TEXTS, MAX_LENGTH, encode
 
 MODEL_ID = "Horizon-Labs/multilingual-embedding-small"
 # Ordre fixe : noms de AlertCategory (core/model).
-CATEGORIES = ["SUICIDE_SELF_HARM", "HARASSMENT", "SEXUAL_GROOMING", "VIOLENCE_THREATS", "DRUGS_ALCOHOL", "HATE_RACISM"]
+CATEGORIES = ["SUICIDE_SELF_HARM", "HARASSMENT", "SEXUAL_GROOMING", "VIOLENCE_THREATS", "DRUGS", "HATE_RACISM", "ALCOHOL"]
 NONE = "NONE"
 TOP_K = 2
 # Seuils de marge par gravité (choisis sur le jeu v0, donc optimistes ; à revoir avec de vraies données).

@@ -20,7 +20,7 @@ enrichir les phrases de référence.
 | Harcèlement | 11 / 20 | 11 / 12 |
 | Contenu sexuel, grooming | 12 / 20 | 12 / 18 |
 | Violence, menaces | 12 / 20 | 12 / 15 |
-| Drogues, alcool | 6 / 20 | 6 / 7 |
+| Drogues, alcool (mesuré avant la séparation du 11/12 en DRUGS et ALCOHOL) | 6 / 20 | 6 / 7 |
 | Conversations normales alertées à tort | 5 / 60 | |
 
 À titre de comparaison, les mots-clés seuls détectent environ 1 message à risque sur 20 par catégorie.

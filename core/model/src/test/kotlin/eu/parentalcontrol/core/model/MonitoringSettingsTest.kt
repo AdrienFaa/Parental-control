@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MonitoringSettingsTest {
-    private fun alert(severity: Severity) = Alert("a", "c", AlertCategory.DRUGS_ALCOHOL, severity, SourceApp.TIKTOK, Instant.EPOCH, true)
+    private fun alert(severity: Severity) = Alert("a", "c", AlertCategory.DRUGS, severity, SourceApp.TIKTOK, Instant.EPOCH, true)
 
     @Test fun defaultsAcceptWatchAndCritical() {
         assertTrue(MonitoringSettings().accepts(alert(Severity.HIGH)))
@@ -23,7 +23,7 @@ class MonitoringSettingsTest {
         val s = MonitoringSettings().withApp(SourceApp.TIKTOK, false)
         assertFalse(s.accepts(alert(Severity.CRITICAL)))
         assertTrue(s.withApp(SourceApp.TIKTOK, true).accepts(alert(Severity.CRITICAL)))
-        assertFalse(MonitoringSettings().withCategory(AlertCategory.DRUGS_ALCOHOL, false).accepts(alert(Severity.CRITICAL)))
+        assertFalse(MonitoringSettings().withCategory(AlertCategory.DRUGS, false).accepts(alert(Severity.CRITICAL)))
     }
 
     @Test

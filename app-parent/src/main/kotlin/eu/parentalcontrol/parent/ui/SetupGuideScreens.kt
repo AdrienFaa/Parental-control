@@ -220,7 +220,7 @@ fun SettingsGuideScreen(
         when (step) {
             1 -> {
                 ScreenTitle("Quels sujets surveiller ?")
-                BodyText("Chaque interrupteur choisit un sujet.")
+                BodyText("Activez les sujets pour lesquels vous souhaitez être alerté.")
                 Column {
                     AlertCategory.entries.forEachIndexed { i, c ->
                         Box(Modifier.staggered(i, 100)) {
@@ -231,7 +231,7 @@ fun SettingsGuideScreen(
             }
             2 -> {
                 ScreenTitle("Applis et navigateurs à suivre")
-                BodyText("Chaque interrupteur choisit une appli ou un navigateur.")
+                BodyText("Activez les applis et les navigateurs que vous souhaitez suivre.")
                 Column {
                     SourceApp.monitored.forEachIndexed { i, a ->
                         Box(Modifier.staggered(i, 100)) {

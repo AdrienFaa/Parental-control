@@ -19,7 +19,8 @@ les données de l'enfant.
 Dans le MVP :
 
 - **Alertes graves uniquement**, par gravité : suicide ou automutilation (gravité maximale),
-  harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues et alcool,
+  harcèlement (victime ou auteur), contenu sexuel et grooming, violence et menaces, drogues (`DRUGS`), alcool (`ALCOHOL`, séparé des drogues par Adrien le 11/12/2026,
+  nom réseau de `DRUGS` gardé à `DRUGS_ALCOHOL` pour la compatibilité, voir `AlertCategory.wireName`),
   haine et racisme (`HATE_RACISM`, ajouté par Adrien le 10/12/2026 ; radicalisation exclue à sa demande),
   navigateur non surveillé installé (`UNMONITORED_BROWSER`, voir plus bas).
 - **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
@@ -124,6 +125,7 @@ Principes :
   dort jusqu'au signal FCM (PR 10). Compteurs `ActivityStats` (nombres seulement) dans l'écran debug
   « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
 - Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
+- Aucun réglage n'est présenté comme « recommandé » (Adrien, 11/12/2026) : tout est coché par défaut, le parent décide.
 - Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
   `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
 

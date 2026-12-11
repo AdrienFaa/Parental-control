@@ -1,7 +1,8 @@
 package eu.parentalcontrol.core.presentation
 
 import eu.parentalcontrol.core.model.AlertCategory
-import eu.parentalcontrol.core.model.AlertCategory.DRUGS_ALCOHOL
+import eu.parentalcontrol.core.model.AlertCategory.ALCOHOL
+import eu.parentalcontrol.core.model.AlertCategory.DRUGS
 import eu.parentalcontrol.core.model.AlertCategory.HARASSMENT
 import eu.parentalcontrol.core.model.AlertCategory.HATE_RACISM
 import eu.parentalcontrol.core.model.AlertCategory.SEXUAL_GROOMING
@@ -23,6 +24,7 @@ object HelpLines {
     val CYBER_HARASSMENT = HelpLine("3018", "Harcèlement et violences numériques, gratuit",
         "Une aide aussi pour faire retirer les contenus.")
     val DRUGS = HelpLine("0 800 23 13 13", "Drogues Info Service, anonyme et gratuit", "Tous les jours.")
+    val ALCOHOL = HelpLine("0 980 980 930", "Alcool Info Service, anonyme et non surtaxé", "Tous les jours, de 8 h à 2 h.")
 
     /** Écran Aide du parent : libellé court + numéro. */
     val parentDirectory = listOf(
@@ -30,6 +32,7 @@ object HelpLines {
         "Harcèlement en ligne" to CYBER_HARASSMENT.number,
         "Enfance en danger, 24 h/24" to CHILD_IN_DANGER.number,
         "Drogues Info Service" to DRUGS.number,
+        "Alcool Info Service" to ALCOHOL.number,
     )
 
     /** Écran « J'ai besoin de parler à quelqu'un » de l'enfant (tutoiement). */
@@ -54,7 +57,8 @@ object AlertTexts {
         SEXUAL_GROOMING -> if (source?.isSearch == true) "Contenu sexuel" else "Contact inquiétant"
         HARASSMENT -> "Harcèlement"
         VIOLENCE_THREATS -> "Violence"
-        DRUGS_ALCOHOL -> "Drogues ou alcool"
+        DRUGS -> "Drogues"
+        ALCOHOL -> "Alcool"
         HATE_RACISM -> "Haine ou racisme"
         UNMONITORED_BROWSER -> "Navigateur non surveillé"
     }
@@ -68,7 +72,8 @@ object AlertTexts {
         SEXUAL_GROOMING -> "Sexuel et grooming"
         HARASSMENT -> "Harcèlement"
         VIOLENCE_THREATS -> "Violence et menaces"
-        DRUGS_ALCOHOL -> "Drogues et alcool"
+        DRUGS -> "Drogues"
+        ALCOHOL -> "Alcool"
         HATE_RACISM -> "Haine et racisme"
         UNMONITORED_BROWSER -> "Navigateur non surveillé installé"
     }
@@ -78,7 +83,8 @@ object AlertTexts {
         SEXUAL_GROOMING -> "Approche d'un adulte, demandes de photos ou de secret, recherches pornographiques"
         HARASSMENT -> "Messages blessants reçus ou envoyés"
         VIOLENCE_THREATS -> "Menaces, bagarres"
-        DRUGS_ALCOHOL -> "Achat, vente, consommation"
+        DRUGS -> "Achat, vente, consommation de cannabis ou d'autres drogues"
+        ALCOHOL -> "Alcool entre mineurs, ivresse, consommation excessive"
         HATE_RACISM -> "Propos racistes ou haineux"
         UNMONITORED_BROWSER -> "Un navigateur que ${Brand.NAME} ne sait pas lire, installé ou déjà présent"
     }
@@ -107,7 +113,8 @@ object AlertTexts {
                 else -> "$child reçoit des messages blessants"
             }
             VIOLENCE_THREATS -> "Un échange évoque de la violence"
-            DRUGS_ALCOHOL -> "Il est question de drogues ou d'alcool"
+            DRUGS -> "Il est question de drogues"
+            ALCOHOL -> "Il est question d'alcool"
             HATE_RACISM -> when (direction) {
                 Direction.OUTGOING -> "$child a envoyé un message haineux"
                 else -> "Un échange contient des propos haineux"
@@ -135,8 +142,10 @@ object AlertTexts {
             }
             VIOLENCE_THREATS ->
                 "Un message parle de frapper ou de menacer quelqu'un. Cela peut être de la bravade, mais mieux vaut en discuter."
-            DRUGS_ALCOHOL ->
-                "Un message évoque l'achat, la vente ou la consommation de produits. Ce n'est pas forcément $child qui en parle."
+            DRUGS ->
+                "Un message évoque l'achat, la vente ou la consommation de drogues. Ce n'est pas forcément $child qui en parle."
+            ALCOHOL ->
+                "Un message évoque une consommation d'alcool. Ce n'est pas forcément $child qui en parle, mais mieux vaut en discuter."
             HATE_RACISM -> when (direction) {
                 Direction.OUTGOING ->
                     "Un message envoyé par $child contient des propos racistes ou haineux. Mieux vaut en parler calmement pour comprendre d'où ils viennent."
@@ -153,7 +162,8 @@ object AlertTexts {
         SEXUAL_GROOMING -> "$child a cherché du contenu pornographique"
         HARASSMENT -> "Une recherche évoque du harcèlement"
         VIOLENCE_THREATS -> "Une recherche évoque de la violence"
-        DRUGS_ALCOHOL -> "Une recherche évoque des drogues ou de l'alcool"
+        DRUGS -> "Une recherche évoque des drogues"
+        ALCOHOL -> "Une recherche évoque l'alcool"
         HATE_RACISM -> "Une recherche évoque des idées haineuses"
         UNMONITORED_BROWSER -> error("pas une recherche")
     }
@@ -169,8 +179,10 @@ object AlertTexts {
             "Une recherche sur internet évoque du harcèlement. $child en est peut-être témoin ou victime : mieux vaut en parler calmement."
         VIOLENCE_THREATS ->
             "Une recherche sur internet évoque de la violence ou des armes. Cela peut être de la curiosité, mais mieux vaut en discuter."
-        DRUGS_ALCOHOL ->
-            "Une recherche sur internet évoque des drogues ou de l'alcool. Ce n'est pas forcément pour en consommer, mais mieux vaut en discuter."
+        DRUGS ->
+            "Une recherche sur internet évoque des drogues. Ce n'est pas forcément pour en consommer, mais mieux vaut en discuter."
+        ALCOHOL ->
+            "Une recherche sur internet évoque l'alcool. Ce n'est pas forcément pour en boire, mais mieux vaut en discuter."
         HATE_RACISM ->
             "Une recherche sur internet évoque des idées racistes ou haineuses. Mieux vaut en parler calmement pour comprendre d'où vient cet intérêt."
         UNMONITORED_BROWSER -> error("pas une recherche")
@@ -182,7 +194,8 @@ object AlertTexts {
         SEXUAL_GROOMING -> HelpLines.CHILD_IN_DANGER
         HARASSMENT -> HelpLines.CYBER_HARASSMENT
         VIOLENCE_THREATS -> HelpLines.CHILD_IN_DANGER
-        DRUGS_ALCOHOL -> HelpLines.DRUGS
+        DRUGS -> HelpLines.DRUGS
+        ALCOHOL -> HelpLines.ALCOHOL
         HATE_RACISM -> HelpLines.CYBER_HARASSMENT
         UNMONITORED_BROWSER -> null
     }

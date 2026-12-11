@@ -93,8 +93,9 @@ class AnchorSet(
             AlertCategory.HARASSMENT,
             AlertCategory.SEXUAL_GROOMING,
             AlertCategory.VIOLENCE_THREATS,
-            AlertCategory.DRUGS_ALCOHOL,
+            AlertCategory.DRUGS,
             AlertCategory.HATE_RACISM,
+            AlertCategory.ALCOHOL,
         )
         private const val MAGIC = 0x5043414E // "PCAN"
         private const val NORMAL = "NONE"
@@ -116,7 +117,7 @@ class AnchorSet(
                 groups[label] = List(data.readInt()) { FloatArray(dimension) { data.readFloat() } }
             }
             val byCategory = CATEGORIES.associateWith { cat ->
-                groups[cat.name] ?: throw IOException("anchors.bin : catégorie ${cat.name} absente")
+                groups[cat.name] ?: groups[cat.wireName] ?: throw IOException("anchors.bin : catégorie ${cat.name} absente")
             }
             val normal = groups[NORMAL] ?: throw IOException("anchors.bin : ancres NONE absentes")
             return AnchorSet(dimension, topK, medium, high, critical, byCategory, normal)

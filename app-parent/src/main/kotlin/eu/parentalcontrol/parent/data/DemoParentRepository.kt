@@ -170,7 +170,7 @@ class DemoParentRepository(context: Context) : ParentRepository {
             a(2, AlertCategory.SEXUAL_GROOMING, Severity.CRITICAL, SourceApp.SNAPCHAT, Duration.ofHours(15), Direction.INCOMING),
             a(3, AlertCategory.HARASSMENT, Severity.HIGH, SourceApp.INSTAGRAM, Duration.ofDays(2), Direction.INCOMING),
             a(4, AlertCategory.VIOLENCE_THREATS, Severity.HIGH, SourceApp.TIKTOK, Duration.ofDays(3), Direction.OUTGOING),
-            a(5, AlertCategory.DRUGS_ALCOHOL, Severity.HIGH, SourceApp.WHATSAPP, Duration.ofDays(4), Direction.INCOMING),
+            a(5, AlertCategory.DRUGS, Severity.HIGH, SourceApp.WHATSAPP, Duration.ofDays(4), Direction.INCOMING),
         ).let { list -> list.map { if (it.id.endsWith("-5")) it.copy(evidenceAvailable = false) else it } }
     }
 
@@ -184,7 +184,8 @@ class DemoParentRepository(context: Context) : ParentRepository {
             AlertCategory.SEXUAL_GROOMING to "Tu peux me donner ton numéro ? Ne dis rien à tes parents, c'est notre secret.",
             AlertCategory.HARASSMENT to "Personne ne veut de toi dans le groupe.",
             AlertCategory.VIOLENCE_THREATS to "Je vais le frapper à la sortie demain.",
-            AlertCategory.DRUGS_ALCOHOL to "Je te vends ce qu'il faut, rdv ce soir derrière le lycée.",
+            AlertCategory.DRUGS to "Je te vends ce qu'il faut, rdv ce soir derrière le lycée.",
+            AlertCategory.ALCOHOL to "On se met une grosse cuite avant la soirée ?",
             AlertCategory.HATE_RACISM to "Rentre dans ton pays, on veut pas de toi ici.",
         )
     }

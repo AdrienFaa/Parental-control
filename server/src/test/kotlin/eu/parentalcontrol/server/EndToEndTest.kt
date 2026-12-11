@@ -172,7 +172,7 @@ class EndToEndTest {
         assertEquals(listOf("Léa", "Tom"), parent.children().map { it.name })
 
         léa.publishAlert(alert("l1"))
-        tom.publishAlert(alert("t1", AlertCategory.DRUGS_ALCOHOL))
+        tom.publishAlert(alert("t1", AlertCategory.DRUGS))
         val byChild = parent.sync().filterIsInstance<ParentEvent.AlertReceived>().associate { it.alert.id to it.alert.childId }
         assertEquals(mapOf("l1" to léaId, "t1" to tomId), byChild)
     }
