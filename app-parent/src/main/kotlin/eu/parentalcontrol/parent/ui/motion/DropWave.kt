@@ -25,7 +25,10 @@ object DropWave {
     data class Frame(val scale: Float, val argb: Int)
 
     /** Rythmes validés : accueil, écran « Rien à lire », point « non lu ». */
-    data class Rhythm(val durationMs: Long, val delaysMs: List<Long>, val repeat: Int = Int.MAX_VALUE)
+    data class Rhythm(val durationMs: Long, val delaysMs: List<Long>, val repeat: Int = Int.MAX_VALUE) {
+        /** Fin de la dernière goutte (Long.MAX_VALUE si l'effet tourne en continu). */
+        val endMs: Long get() = if (repeat == Int.MAX_VALUE) Long.MAX_VALUE else delaysMs.max() + repeat * durationMs
+    }
 
     val Welcome = Rhythm(10_800, listOf(0, 3_600, 7_200))
     val Empty = Rhythm(8_400, listOf(0, 2_800, 5_600))

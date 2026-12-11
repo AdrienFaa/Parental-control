@@ -49,4 +49,10 @@ class DropWaveTest {
         assertTrue(DropWave.frames(r, after).all { it == null })
         assertTrue(DropWave.frames(r, r.delaysMs.first() + 2 * r.durationMs + 10).first() != null)
     }
+
+    @Test fun endTimes() {
+        assertEquals(2_900L + 3 * 4_800L, DropWave.UnreadDot.endMs)
+        assertEquals(Long.MAX_VALUE, DropWave.Welcome.endMs)
+        assertTrue(DropWave.frames(DropWave.UnreadDot, DropWave.UnreadDot.endMs).all { it == null })
+    }
 }

@@ -79,12 +79,13 @@ import eu.parentalcontrol.core.ui.ThinDivider
 
 /** Temps écoulé depuis l'apparition, image par image (s'arrête quand l'élément quitte l'écran). */
 @Composable
-private fun rememberClockMillis(running: Boolean, frozenAtMs: Long?): Long {
+private fun rememberClockMillis(running: Boolean, frozenAtMs: Long?, stopAfterMs: Long = Long.MAX_VALUE): Long {
     var elapsed by remember { mutableLongStateOf(frozenAtMs ?: 0L) }
     if (frozenAtMs == null && running) {
         LaunchedEffect(Unit) {
             val start = withInfiniteAnimationFrameMillis { it }
-            while (true) withInfiniteAnimationFrameMillis { elapsed = it - start }
+            // S'arrête une fois l'effet fini (point « non lu ») : plus aucune image demandée.
+            while (elapsed < stopAfterMs) withInfiniteAnimationFrameMillis { elapsed = it - start }
         }
     }
     return frozenAtMs ?: elapsed
@@ -127,7 +128,11 @@ private val UNREAD_DROP_DIAMETER = 32.dp
 fun UnreadDot(unread: Boolean, modifier: Modifier = Modifier, drops: Boolean = true, frozenAtMs: Long? = null) {
     val reduced = LocalReducedMotion.current
     val color by animateColorAsState(if (unread) AppColors.Accent else AppColors.Line, tween(if (reduced) 0 else 600), label = "dot")
-    val time = if (unread && drops && !reduced) rememberClockMillis(running = true, frozenAtMs = frozenAtMs) else -1L
+    val time = if (unread && drops && !reduced) {
+        rememberClockMillis(running = true, frozenAtMs = frozenAtMs, stopAfterMs = DropWave.UnreadDot.endMs)
+    } else {
+        -1L
+    }
     Box(
         modifier
             .size(10.dp)
