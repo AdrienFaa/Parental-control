@@ -61,6 +61,7 @@ import eu.parentalcontrol.core.ui.ScreenTitle
 import eu.parentalcontrol.core.ui.SecondaryButton
 import eu.parentalcontrol.core.ui.SmallText
 import eu.parentalcontrol.core.ui.StrokeIcons
+import eu.parentalcontrol.core.ui.TextLink
 import eu.parentalcontrol.core.ui.ThinDivider
 import eu.parentalcontrol.parent.ui.motion.SweepSectionHeader
 import eu.parentalcontrol.parent.ui.motion.pressScale
@@ -69,10 +70,21 @@ import eu.parentalcontrol.parent.ui.motion.staggered
 // Guide d'installation (G01 à G03) : entre « Qui accompagnez-vous ? » (P03) et l'association (P04), puis après.
 // Même charte que les autres écrans : lignes fines, turquoise jamais pour du texte, aucune couleur « problème ».
 
-/** G01 Installer l'appli Enfant : où, puis comment (version de test : fichier envoyé à la main). */
+/** G01 Installer l'appli Enfant depuis le Play Store : QR de la fiche à viser avec l'appareil photo de l'enfant. */
 @Composable
-fun InstallChildScreen(name: String, phone: ChildPhone, onPhone: (ChildPhone) -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
-    AppScreen(actions = { PrimaryButton("L'appli Enfant est installée", onNext, modifier = Modifier.pressScale()) }) {
+fun InstallChildScreen(
+    name: String,
+    phone: ChildPhone,
+    onPhone: (ChildPhone) -> Unit,
+    onBack: () -> Unit,
+    onOpenStore: () -> Unit,
+    onShareLink: () -> Unit,
+    onNext: () -> Unit,
+) {
+    AppScreen(actions = {
+        if (phone == ChildPhone.THIS_PHONE) SecondaryButton(SetupGuideTexts.OPEN_STORE, onOpenStore)
+        PrimaryButton("L'appli Enfant est installée", onNext, modifier = Modifier.pressScale())
+    }) {
         BackLink(onClick = onBack)
         Eyebrow("Installation")
         ScreenTitle("Installer l'appli Enfant")
@@ -86,10 +98,17 @@ fun InstallChildScreen(name: String, phone: ChildPhone, onPhone: (ChildPhone) ->
         }
         SweepSectionHeader("Comment", delayMs = 300)
         NumberedSteps(SetupGuideTexts.installSteps(phone, name), startMs = 350)
+        if (phone == ChildPhone.CHILD_PHONE) {
+            Column(Modifier.fillMaxWidth().entrance(500), horizontalAlignment = Alignment.CenterHorizontally) {
+                QrCode(SetupGuideTexts.CHILD_STORE_URL)
+            }
+            SmallText(SetupGuideTexts.installFallback(name))
+            TextLink(SetupGuideTexts.SHARE_LINK, onShareLink)
+        }
     }
 }
 
-/** G02 Ce que l'enfant va faire, avec l'astuce du réglage grisé (applis installées hors du Play Store). */
+/** G02 Ce que l'enfant va faire, et un conseil sur la batterie. */
 @Composable
 fun ChildStepsScreen(name: String, phone: ChildPhone, onBack: () -> Unit, onShowCode: () -> Unit) {
     AppScreen(actions = { PrimaryButton("Afficher le code", onShowCode, modifier = Modifier.pressScale()) }) {
@@ -99,12 +118,6 @@ fun ChildStepsScreen(name: String, phone: ChildPhone, onBack: () -> Unit, onShow
         BodyText(SetupGuideTexts.childStepsIntro(phone, name))
         NumberedSteps(SetupGuideTexts.childSteps(phone, name), startMs = 150)
         Box(Modifier.staggered(5, 150)) {
-            OutlinedBox {
-                Text(SetupGuideTexts.RESTRICTED_TITLE, style = AppType.RowStrong)
-                SmallText(SetupGuideTexts.RESTRICTED_HELP)
-            }
-        }
-        Box(Modifier.staggered(6, 150)) {
             OutlinedBox {
                 Text(SetupGuideTexts.BATTERY_TITLE, style = AppType.RowStrong)
                 SmallText(SetupGuideTexts.BATTERY_HELP)
@@ -135,12 +148,6 @@ fun FollowSetupScreen(
             }
         }
         BodyText(SetupGuideTexts.followNote(name, consentGiven, enabled))
-        if (!enabled) {
-            OutlinedBox {
-                Text(SetupGuideTexts.RESTRICTED_TITLE, style = AppType.RowStrong)
-                SmallText(SetupGuideTexts.RESTRICTED_HELP)
-            }
-        }
     }
 }
 

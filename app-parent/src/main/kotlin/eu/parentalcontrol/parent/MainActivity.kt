@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
+import eu.parentalcontrol.core.presentation.SetupGuideTexts
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Build
@@ -48,6 +50,8 @@ class MainActivity : ComponentActivity() {
                     vm, onExit = { finish() }, onPreviewNotification = ::onPreviewNotification,
                     notificationsOff = notificationsOff, onEnableNotifications = ::enableNotifications,
                     openChildApp = ::openChildApp,
+                    openChildStore = ::openChildStore,
+                    shareChildStoreLink = ::shareChildStoreLink,
                 )
             }
         }
@@ -113,6 +117,20 @@ class MainActivity : ComponentActivity() {
         }
         startActivity(launch)
         return true
+    }
+
+    /** Fiche de l'appli Enfant : dans l'appli Play Store si elle est là, sinon dans le navigateur. */
+    private fun openChildStore() {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$CHILD_PACKAGE")).setPackage("com.android.vending")
+        runCatching { startActivity(market) }.onFailure {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SetupGuideTexts.CHILD_STORE_URL))) }
+        }
+    }
+
+    private fun shareChildStoreLink() {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "${SetupGuideTexts.CHILD_APP} : ${SetupGuideTexts.CHILD_STORE_URL}")
+        startActivity(Intent.createChooser(send, SetupGuideTexts.SHARE_LINK))
     }
 
     private fun onPreviewNotification() {

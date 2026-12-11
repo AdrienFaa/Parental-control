@@ -14,7 +14,7 @@ class SetupGuideTextsTest {
                 SetupGuideTexts.phoneChoice(c, "Matteo"), SetupGuideTexts.phoneChoiceDescription(c),
             )
     } + listOf(
-        SetupGuideTexts.RESTRICTED_HELP, SetupGuideTexts.BATTERY_HELP, SetupGuideTexts.VERIFY_SAME_PHONE,
+        SetupGuideTexts.installFallback("Matteo"), SetupGuideTexts.BATTERY_HELP, SetupGuideTexts.VERIFY_SAME_PHONE,
         SetupGuideTexts.followNote("Matteo", false, false), SetupGuideTexts.followNote("Matteo", true, false),
         SetupGuideTexts.followNote("Matteo", true, true),
     )
@@ -47,8 +47,10 @@ class SetupGuideTextsTest {
         assertEquals(listOf(true, true, true), SetupGuideTexts.followSteps("Matteo", false, true).map { it.done })
     }
 
-    @Test fun restrictedSettingsHelpNamesTheMenu() {
-        assertTrue(SetupGuideTexts.RESTRICTED_HELP.contains("Autoriser les paramètres restreints"))
-        assertTrue(SetupGuideTexts.RESTRICTED_HELP.contains("MisterCharles Enfant"))
+    @Test fun playStoreOnly() {
+        // Version publiée : rien de propre à un fichier APK (Adrien, 11/12 : le guide de la version finale, pas de la bêta).
+        all.forEach { t -> listOf(".apk", "Play Protect", "paramètres restreints", "Installer quand même").forEach { assertFalse(t.contains(it), t) } }
+        assertTrue(SetupGuideTexts.CHILD_STORE_URL.endsWith("id=eu.parentalcontrol.child"))
+        assertTrue(SetupGuideTexts.installSteps(ChildPhone.THIS_PHONE, "Matteo")[0].contains(SetupGuideTexts.OPEN_STORE))
     }
 }

@@ -28,16 +28,26 @@ object SetupGuideTexts {
         ChildPhone.THIS_PHONE -> "Pour essayer seul : les deux applis sur le même téléphone."
     }
 
-    /** Version de test : le fichier est envoyé à la main, pas de lien Play Store. */
-    fun installSteps(choice: ChildPhone, name: String): List<String> = listOf(
-        when (choice) {
-            ChildPhone.CHILD_PHONE -> "Sur le téléphone de $name, ouvrez le fichier « 2-appli-enfant.apk » que vous avez reçu."
-            ChildPhone.THIS_PHONE -> "Ouvrez le fichier « 2-appli-enfant.apk » que vous avez reçu."
-        },
-        "Android demande d'autoriser l'installation depuis cette source (Drive, WhatsApp, Chrome…) : acceptez.",
-        "Si Play Protect affiche un avertissement, touchez « Plus de détails », puis « Installer quand même ». " +
-            "C'est normal pour une version de test.",
-    )
+    /** Fiche Play Store de l'appli Enfant (identifiant d'application `eu.parentalcontrol.child`). */
+    const val CHILD_STORE_URL = "https://play.google.com/store/apps/details?id=eu.parentalcontrol.child"
+
+    /** Installation depuis le Play Store (version publiée). */
+    fun installSteps(choice: ChildPhone, name: String): List<String> = when (choice) {
+        ChildPhone.CHILD_PHONE -> listOf(
+            "Sur le téléphone de $name, ouvrez l'appareil photo et visez ce code : la fiche $CHILD_APP s'ouvre dans le Play Store.",
+            "Touchez « Installer ».",
+        )
+        ChildPhone.THIS_PHONE -> listOf(
+            "Touchez « Ouvrir le Play Store » : la fiche $CHILD_APP s'ouvre.",
+            "Touchez « Installer », puis revenez ici.",
+        )
+    }
+
+    fun installFallback(name: String) =
+        "Pas d'appareil photo à portée ? Cherchez « $CHILD_APP » dans le Play Store du téléphone de $name, ou envoyez-lui le lien."
+
+    const val OPEN_STORE = "Ouvrir le Play Store"
+    const val SHARE_LINK = "Envoyer le lien"
 
     fun childStepsTitle(choice: ChildPhone, name: String) = when (choice) {
         ChildPhone.CHILD_PHONE -> "Ce que $name va faire"
@@ -63,12 +73,6 @@ object SetupGuideTexts {
             "Activer $CHILD_APP dans le réglage Accessibilité d'Android, sous « $ACCESSIBILITY_ENTRY ».",
         )
     }
-
-    /** Piège n°1 d'une appli installée hors du Play Store : Android grise le réglage Accessibilité. */
-    const val RESTRICTED_TITLE = "Réglage grisé ?"
-    val RESTRICTED_HELP =
-        "Android bloque ce réglage pour les applis installées hors du Play Store. Ouvrez Paramètres › Applis › $CHILD_APP, " +
-            "touchez le menu ⋮ en haut à droite, puis « Autoriser les paramètres restreints ». Recommencez ensuite."
 
     const val BATTERY_TITLE = "Conseillé : la batterie"
     val BATTERY_HELP =

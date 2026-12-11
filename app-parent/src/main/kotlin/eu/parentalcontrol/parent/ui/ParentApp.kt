@@ -44,6 +44,10 @@ fun ParentApp(
     onEnableNotifications: () -> Unit = {},
     /** Ouvre l'appli Enfant installée sur ce téléphone, code copié si fourni. false si elle n'est pas installée. */
     openChildApp: (code: String?) -> Boolean = { false },
+    /** Ouvre la fiche Play Store de l'appli Enfant. */
+    openChildStore: () -> Unit = {},
+    /** Partage le lien de la fiche Play Store (SMS, WhatsApp…), choisi par le parent. */
+    shareChildStoreLink: () -> Unit = {},
 ) {
     val state by vm.repository.state.collectAsStateWithLifecycle()
     val repo = vm.repository
@@ -89,6 +93,8 @@ fun ParentApp(
                         c.profile.firstName, vm.childPhone(route.childId),
                         onPhone = { vm.childPhone[route.childId] = it },
                         onBack = { vm.back() },
+                        onOpenStore = openChildStore,
+                        onShareLink = shareChildStoreLink,
                         onNext = { vm.navigate(Route.ChildSteps(route.childId)) },
                     )
                 }

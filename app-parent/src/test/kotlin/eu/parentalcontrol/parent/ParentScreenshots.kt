@@ -96,8 +96,13 @@ class ParentScreenshots {
     @Test fun p04_pair() = shot("P04_association") { PairScreen(matteoWaiting, {}, {}, {}) }
     @Test fun p04b_verify() = shot("P04b_verification") { PairScreen(theoChild.copy(pairing = PairingState.Verify("4829 1307 5531")), {}, {}, {}) }
     // Guide d'installation (G01 à G03) et écran du code dans les deux cas (téléphone de l'enfant, même téléphone).
-    @Test fun g01_install() = shot("G01_installer_enfant") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}) }
-    @Test fun g01b_installSamePhone() = shot("G01b_installer_meme_telephone") { InstallChildScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}, {}) }
+    @Test fun g01_install() = shot("G01_installer_enfant") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}, {}, {}) }
+    /** Écran entier (défilement compris), pour la planche de validation. */
+    @Config(qualifiers = "w390dp-h1240dp-xhdpi")
+    @Test fun g01_installFull() = shot("G01_installer_enfant_entier") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}, {}, {}) }
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun g02_childStepsFull() = shot("G02_etapes_enfant_entier") { ChildStepsScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}) }
+    @Test fun g01b_installSamePhone() = shot("G01b_installer_meme_telephone") { InstallChildScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}, {}, {}, {}) }
     @Test fun g02_childSteps() = shot("G02_etapes_enfant") { ChildStepsScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}) }
     @Test fun g02b_childStepsSamePhone() = shot("G02b_etapes_meme_telephone") { ChildStepsScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}) }
     @Test fun g04_pairSamePhone() = shot("P04c_association_meme_telephone") {
