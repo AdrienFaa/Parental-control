@@ -28,7 +28,7 @@ class AlertNotificationContentTest {
             content.groups,
         )
         // Version développée : la nature, la grave en premier.
-        assertEquals(AlertNotificationContent.Row(DotTone.PROBLEM, "Théo · Mal-être", "WhatsApp · il y a 12 min"), content.rows.first())
+        assertEquals(AlertNotificationContent.Row(DotTone.PROBLEM, "Théo · Détresse possible", "Grave · WhatsApp · il y a 12 min"), content.rows.first())
         assertEquals(3, content.rows.size)
     }
 

@@ -60,10 +60,7 @@ object AlertTexts {
     }
 
     /** Nature de l'alerte dans la notification développée (visible téléphone déverrouillé). */
-    fun nature(category: AlertCategory, source: SourceApp? = null): String = when (category) {
-        SUICIDE_SELF_HARM -> "Mal-être"
-        else -> title(category, source)
-    }
+    fun nature(category: AlertCategory, source: SourceApp? = null): String = title(category, source)
 
     /** Description d'un sujet dans Réglages > Sujets surveillés. */
     fun topicLabel(category: AlertCategory): String = when (category) {

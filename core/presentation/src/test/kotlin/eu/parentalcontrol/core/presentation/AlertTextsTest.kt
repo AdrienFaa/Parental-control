@@ -25,7 +25,7 @@ class AlertTextsTest {
     @Test fun gentleWordingForDistress() {
         val s = AlertTexts.summary(AlertCategory.SUICIDE_SELF_HARM, "Théo", Direction.UNKNOWN)
         assertFalse(s.contains("en finir"))
-        assertEquals("Mal-être", AlertTexts.nature(AlertCategory.SUICIDE_SELF_HARM))
+        assertEquals("Détresse possible", AlertTexts.nature(AlertCategory.SUICIDE_SELF_HARM))
         assertEquals("3114", AlertTexts.helpLine(AlertCategory.SUICIDE_SELF_HARM)?.number)
     }
 
