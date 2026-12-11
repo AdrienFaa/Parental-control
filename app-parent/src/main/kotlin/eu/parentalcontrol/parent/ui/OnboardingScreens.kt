@@ -1,6 +1,19 @@
 package eu.parentalcontrol.parent.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import eu.parentalcontrol.core.ui.AppColors
+import eu.parentalcontrol.parent.ui.motion.DropWave
+import eu.parentalcontrol.parent.ui.motion.Droplets
+import eu.parentalcontrol.parent.ui.motion.WordByWordTitle
+import eu.parentalcontrol.parent.ui.motion.entrance
+import eu.parentalcontrol.parent.ui.motion.pressScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -38,16 +51,28 @@ import eu.parentalcontrol.parent.data.FamilyChild
 import eu.parentalcontrol.parent.data.PairingState
 import kotlinx.coroutines.launch
 
-/** P01 Accueil. */
+/** P01 Accueil. V2 : gouttes derrière le titre, titre mot par mot, puis le texte et le bouton. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WelcomeScreen(onStart: () -> Unit) {
-    AppScreen(topPadding = 72.dp, actions = { PrimaryButton("Commencer", onStart) }) {
-        Eyebrow("${Brand.NAME} Parent")
-        ScreenTitle("Être prévenu quand votre enfant a vraiment besoin de vous.", large = true)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            BodyText("Vous recevez une alerte uniquement pour les sujets graves.", strong = true)
-            BodyText("Pas de journal de ses conversations.", strong = true)
-            BodyText("Vous pouvez lire le message concerné. Votre enfant en est informé.", strong = true)
+fun WelcomeScreen(dropsFrozenAtMs: Long? = null, onStart: () -> Unit) {
+    val title = "Être prévenu quand votre enfant a vraiment besoin de vous."
+    val words = title.split(' ')
+    Box(Modifier.fillMaxSize().background(AppColors.Background)) {
+        Droplets(DropWave.Welcome, diameter = 1000.dp, modifier = Modifier.fillMaxSize(), centerX = 0.74f, centerY = 110.dp, frozenAtMs = dropsFrozenAtMs)
+        AppScreen(
+            topPadding = 72.dp,
+            background = Color.Transparent,
+            actions = { PrimaryButton("Commencer", onStart, modifier = Modifier.entrance(250 + words.size * 80 + 350).pressScale()) },
+        ) {
+            Box(Modifier.entrance(0)) { Eyebrow("${Brand.NAME} Parent") }
+            // Un seul texte (mêmes retours à la ligne qu'en V1), chaque mot apparaît en fondu, l'un après l'autre.
+            WordByWordTitle(title, startMs = 250, stepMs = 80)
+            val bodyStart = 250 + words.size * 80
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                BodyText("Vous recevez une alerte uniquement pour les sujets graves.", modifier = Modifier.entrance(bodyStart), strong = true)
+                BodyText("Vous pouvez choisir de lire ou non le message concerné. Si vous le décidez, votre enfant en est informé.", modifier = Modifier.entrance(bodyStart + 100), strong = true)
+                BodyText("${Brand.NAME}, un pacte entre votre enfant et vous.", modifier = Modifier.entrance(bodyStart + 200), strong = true)
+            }
         }
     }
 }

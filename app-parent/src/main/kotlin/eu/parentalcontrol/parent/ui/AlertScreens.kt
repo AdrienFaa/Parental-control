@@ -1,6 +1,23 @@
 package eu.parentalcontrol.parent.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import eu.parentalcontrol.parent.ui.motion.ChipItem
+import eu.parentalcontrol.parent.ui.motion.DigitRoll
+import eu.parentalcontrol.parent.ui.motion.DropWave
+import eu.parentalcontrol.parent.ui.motion.Droplets
+import eu.parentalcontrol.parent.ui.motion.LocalReducedMotion
+import eu.parentalcontrol.parent.ui.motion.SlidingChips
+import eu.parentalcontrol.parent.ui.motion.UnreadDot
+import eu.parentalcontrol.parent.ui.motion.entrance
+import eu.parentalcontrol.parent.ui.motion.fold
+import eu.parentalcontrol.parent.ui.motion.pressScale
+import eu.parentalcontrol.parent.ui.motion.staggered
+import eu.parentalcontrol.parent.ui.motion.sweepTopLine
+import eu.parentalcontrol.parent.ui.motion.unblur
+import eu.parentalcontrol.parent.ui.motion.unfold
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +88,7 @@ fun AlertListScreen(
     onOpenProtection: () -> Unit,
     notificationsOff: Boolean = false,
     onEnableNotifications: () -> Unit = {},
+    dropsFrozenAtMs: Long? = null,
 ) {
     val now = Instant.now()
     val visible = state.inbox.visible(child.profile.id, child.settings, filter)
@@ -86,14 +104,17 @@ fun AlertListScreen(
             Text(child.profile.firstName, style = AppType.Title)
             Text("  ﹀", style = AppType.Row)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip("Toutes", filter == AlertFilter.ALL, { onFilter(AlertFilter.ALL) })
-            ChoiceChip("À lire ($unread)", filter == AlertFilter.UNREAD, { onFilter(AlertFilter.UNREAD) })
-        }
+        SlidingChips(
+            listOf(
+                ChipItem("Toutes", filter == AlertFilter.ALL) { onFilter(AlertFilter.ALL) },
+                ChipItem("À lire ($unread)", filter == AlertFilter.UNREAD) { onFilter(AlertFilter.UNREAD) },
+            ),
+        )
         Column {
             // Sans l'autorisation Android, le parent ne reçoit aucune alerte : on le dit tant que ce n'est pas réglé.
             if (notificationsOff) {
                 AlertRow(
+                    index = 0,
                     unread = true,
                     title = "Notifications désactivées",
                     meta = "Vous ne serez pas prévenu des alertes",
@@ -103,6 +124,7 @@ fun AlertListScreen(
             }
             if (!child.protection.active && child.pairing is eu.parentalcontrol.parent.data.PairingState.Paired) {
                 AlertRow(
+                    index = 1,
                     unread = true,
                     title = "Protection désactivée",
                     meta = "Android · " + (child.protection.changedAt?.let { RelativeTime.format(it, now, zone) } ?: ""),
@@ -110,8 +132,11 @@ fun AlertListScreen(
                     onClick = onOpenProtection,
                 )
             }
-            visible.forEach { alert ->
+            visible.forEachIndexed { i, alert ->
                 AlertRow(
+                    index = i + 2,
+                    drops = filter == AlertFilter.ALL,
+                    dropsFrozenAtMs = dropsFrozenAtMs,
                     unread = !state.inbox.isSeen(alert.id),
                     title = AlertTexts.title(alert.category, alert.source),
                     meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
@@ -121,16 +146,36 @@ fun AlertListScreen(
             }
         }
         if (visible.isEmpty() && child.protection.active) {
-            BodyText(if (filter == AlertFilter.UNREAD) "Rien à lire. Tout est vu." else "Aucune alerte pour l'instant. ${Brand.NAME} veille.")
+            // V2 : des gouttes au-dessus du message, sauf si Android demande de supprimer les animations.
+            // Pas de gouttes sur le filtre « À lire » (choix d'Adrien du 11/12).
+            if (!LocalReducedMotion.current && filter == AlertFilter.ALL) {
+                Box(Modifier.fillMaxWidth().height(300.dp)) {
+                    Droplets(DropWave.Empty, diameter = 560.dp, modifier = Modifier.matchParentSize(), frozenAtMs = dropsFrozenAtMs)
+                }
+            }
+            BodyText(
+                if (filter == AlertFilter.UNREAD) "Rien à lire. Tout est vu." else "Aucune alerte pour l'instant. ${Brand.NAME} veille.",
+                modifier = Modifier.entrance(200),
+            )
         }
     }
 }
 
 @Composable
-private fun AlertRow(unread: Boolean, title: String, meta: String, pill: @Composable () -> Unit, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+private fun AlertRow(
+    index: Int,
+    unread: Boolean,
+    title: String,
+    meta: String,
+    pill: @Composable () -> Unit,
+    onClick: () -> Unit,
+    drops: Boolean = true,
+    dropsFrozenAtMs: Long? = null,
+) {
+    // V2 : les lignes arrivent en cascade ; le point « non lu » émet de petites gouttes.
+    Column(Modifier.staggered(index).fillMaxWidth().pressScale().clickable(role = Role.Button, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Dot(if (unread) AppColors.Accent else AppColors.Line, modifier = Modifier.padding(top = 7.dp))
+            UnreadDot(unread, modifier = Modifier.padding(top = 7.dp), drops = drops, frozenAtMs = dropsFrozenAtMs)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = if (unread) AppType.RowStrong else AppType.Row)
                 SmallText(meta)
@@ -177,25 +222,29 @@ fun AlertDetailScreen(
         if (seen) SecondaryButton("Retour aux alertes", onBack) else SecondaryButton("Marquer comme vue", onMarkSeen)
     }) {
         BackLink("Alertes", onBack)
-        SeverityPill(alert.severity)
-        Text(AlertTexts.headline(alert, name), style = AppType.Headline)
-        SmallText("${AlertTexts.origin(alert)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}")
-        BodyText(AlertTexts.summary(alert, name), strong = true)
+        Box(Modifier.entrance(100)) { SeverityPill(alert.severity) }
+        Text(AlertTexts.headline(alert, name), style = AppType.Headline, modifier = Modifier.entrance(160))
+        SmallText("${AlertTexts.origin(alert)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}", modifier = Modifier.entrance(220))
+        BodyText(AlertTexts.summary(alert, name), modifier = Modifier.entrance(280), strong = true)
         help?.let {
-            OutlinedBox {
+            // V2 : un trait turquoise se dessine en haut de l'encadré, le numéro défile chiffre par chiffre.
+            OutlinedBox(Modifier.entrance(340).sweepTopLine(500)) {
                 SmallText(it.label)
-                Text(it.number, style = AppType.BigNumber)
+                DigitRoll(it.number, AppType.BigNumber)
                 SmallText(it.note)
             }
         }
         if (!unavailable) {
-            SecondaryButton("En discuter avec $name", onChat)
-            when {
-                message != null -> PrimaryButton("Masquer le message", { message = null })
-                loading -> PrimaryButton("Demande au téléphone de $name…", {}, enabled = false)
-                else -> PrimaryButton("Voir le message", { confirming = true })
+            SecondaryButton("En discuter avec $name", onChat, modifier = Modifier.entrance(400).pressScale())
+            // L'entrée est portée par la boîte : le bouton ne réapparaît pas en fondu à chaque changement de libellé.
+            Box(Modifier.entrance(460)) {
+                when {
+                    message != null -> PrimaryButton("Masquer le message", { message = null }, modifier = Modifier.pressScale())
+                    loading -> PrimaryButton("Demande au téléphone de $name…", {}, enabled = false)
+                    else -> PrimaryButton("Voir le message", { confirming = true }, modifier = Modifier.pressScale())
+                }
             }
-            if (confirming) {
+            AnimatedVisibility(confirming, enter = unfold(), exit = fold()) {
                 OutlinedBox(accent = true) {
                     BodyText("Afficher le message de $name ? $name verra dans son appli que vous l'avez consulté.", strong = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -204,8 +253,10 @@ fun AlertDetailScreen(
                     }
                 }
             }
-            message?.let { text ->
-                OutlinedBox(accent = true) {
+            // Le texte n'existe que le temps de l'affichage : l'animation de sortie n'en garde pas de copie.
+            val shown = message
+            if (shown != null) {
+                OutlinedBox(Modifier.entrance(0), accent = true) {
                     SmallText(
                         when (alert.direction) {
                             Direction.OUTGOING -> "Message repéré, envoyé par $name"
@@ -213,7 +264,7 @@ fun AlertDetailScreen(
                             Direction.UNKNOWN -> "Message repéré"
                         },
                     )
-                    Text("« $text »", style = AppType.BodyLarge)
+                    Text("« $shown »", style = AppType.BodyLarge, modifier = Modifier.unblur())
                     SmallText("Seul ce message est affiché, pas la conversation. Votre consultation est indiquée dans l'appli de $name.")
                 }
             }
@@ -238,7 +289,7 @@ fun ProtectionOffScreen(child: FamilyChild, onBack: () -> Unit, onHelp: () -> Un
             "Proposez de réactiver le réglage depuis l'appli ${Brand.NAME}.",
             "Vous serez prévenu dès que la protection est rétablie.",
         ).forEachIndexed { i, t ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.staggered(i, 200), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${i + 1}", style = AppType.RowStrong)
                 BodyText(t)
             }
@@ -259,10 +310,10 @@ fun ChatScreen(state: ParentState, alert: Alert, child: FamilyChild, onBack: () 
         BackLink("Alerte", onBack)
         ScreenTitle(name)
         if (chat == null) SmallText("Message proposé par ${Brand.NAME}. Il ne contient pas le message repéré.")
-        Bubble(ChatTexts.parentRequest(alert), mine = true)
+        Box(Modifier.entrance(100)) { Bubble(ChatTexts.parentRequest(alert), mine = true) }
         if (chat != null) SmallText(if (chat.reply == null) "Envoyé. En attente de la réponse de $name." else "Envoyé")
         chat?.reply?.let { reply ->
-            Bubble(ChatTexts.reply(reply), mine = false)
+            Box(Modifier.entrance(200)) { Bubble(ChatTexts.reply(reply), mine = false) }
             when (reply) {
                 ChildReply.MAY_VIEW -> PrimaryButton("Voir le message", onSeeMessage)
                 ChildReply.PREFER_TALK -> BodyText("Proposez un moment calme pour en parler. Vous pourrez voir le message ensuite, si $name le souhaite.")

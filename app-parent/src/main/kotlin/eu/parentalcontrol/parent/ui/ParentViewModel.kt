@@ -21,10 +21,19 @@ class ParentViewModel(app: Application) : AndroidViewModel(app) {
 
     val current: Route get() = backStack.last()
 
-    fun navigate(route: Route) { backStack.add(route) }
+    /** Sens du dernier changement d'écran : l'écran suivant glisse depuis la droite, le retour depuis la gauche. */
+    var forward by mutableStateOf(true)
+        private set
+
+    fun navigate(route: Route) {
+        forward = true
+        backStack.add(route)
+    }
 
     /** Remplace toute la pile (onglets, fin d'un parcours). */
     fun reset(route: Route) {
+        // Onglets : Réglages est à droite d'Alertes.
+        forward = !(route == Route.Alerts && current == Route.Settings)
         backStack.clear()
         backStack.add(route)
     }
@@ -32,6 +41,7 @@ class ParentViewModel(app: Application) : AndroidViewModel(app) {
     /** false si on est déjà à la racine (l'activité se ferme alors). */
     fun back(): Boolean {
         if (backStack.size <= 1) return false
+        forward = false
         backStack.removeAt(backStack.lastIndex)
         return true
     }

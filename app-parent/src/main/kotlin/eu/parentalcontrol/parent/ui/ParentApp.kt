@@ -1,6 +1,22 @@
 package eu.parentalcontrol.parent.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import eu.parentalcontrol.parent.ui.motion.LocalReducedMotion
+import eu.parentalcontrol.parent.ui.motion.Motion
+import eu.parentalcontrol.parent.ui.motion.SlidingBottomTabs
+import eu.parentalcontrol.parent.ui.motion.rememberReducedMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +29,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.parentalcontrol.core.ui.AppColors
-import eu.parentalcontrol.core.ui.BottomTabs
 import eu.parentalcontrol.core.ui.StrokeIcons
 import eu.parentalcontrol.core.ui.TabItem
 import eu.parentalcontrol.parent.data.PairingState
@@ -40,8 +55,19 @@ fun ParentApp(
     if (paired.none { it.profile.id == vm.selectedChildId }) vm.selectedChildId = paired.firstOrNull()?.profile?.id
     val selected = state.child(vm.selectedChildId)
 
+    val reduced = rememberReducedMotion()
+    val shift = with(LocalDensity.current) { Motion.ScreenOffset.roundToPx() }
+    CompositionLocalProvider(LocalReducedMotion provides reduced) {
     Column(Modifier.fillMaxSize().background(AppColors.Background)) {
-        Box(Modifier.weight(1f)) {
+        AnimatedContent(
+            targetState = route,
+            modifier = Modifier.weight(1f),
+            transitionSpec = { screenTransition(reduced, vm.forward, shift) },
+            label = "screen",
+        ) { route ->
+          // Pendant la transition, l'écran qui s'en va est encore dessiné : il ne doit plus déclencher de navigation.
+          val active = route == vm.current
+          Box(Modifier.fillMaxSize()) {
             when (route) {
                 Route.Welcome -> WelcomeScreen { vm.navigate(Route.Email) }
                 Route.Email -> EmailScreen(onBack = { vm.back() }, requestCode = repo::requestLoginCode) { vm.navigate(Route.Code(it)) }
@@ -60,9 +86,9 @@ fun ParentApp(
                 is Route.Pair -> {
                     val child = state.child(route.childId)
                     if (child == null) {
-                        vm.back()
+                        if (active) LaunchedEffect(Unit) { vm.back() }
                     } else {
-                        LaunchedEffect(child.pairing) {
+                        if (active) LaunchedEffect(child.pairing) {
                             when (child.pairing) {
                                 is PairingState.Paired -> { vm.selectChild(child.profile.id); vm.reset(Route.Alerts) }
                                 PairingState.Refused -> { vm.back(); vm.navigate(Route.Refused(child.profile.id)) }
@@ -91,14 +117,14 @@ fun ParentApp(
                         notificationsOff = notificationsOff,
                         onEnableNotifications = onEnableNotifications,
                     )
-                } else {
+                } else if (active) {
                     LaunchedEffect(Unit) { vm.reset(Route.AddChild) }
                 }
                 is Route.AlertDetail -> {
                     val alert = state.inbox.alerts.firstOrNull { it.id == route.alertId }
                     val child = alert?.let { state.child(it.childId) }
                     if (alert == null || child == null) {
-                        LaunchedEffect(Unit) { vm.back() }
+                        if (active) LaunchedEffect(Unit) { vm.back() }
                     } else {
                         AlertDetailScreen(
                             alert, child,
@@ -147,10 +173,11 @@ fun ParentApp(
                 }
                 Route.Help -> HelpScreen { vm.back() }
             }
+          }
         }
         if (route == Route.Alerts || route == Route.Settings) {
             Box(Modifier.navigationBarsPadding()) {
-                BottomTabs(
+                SlidingBottomTabs(
                     listOf(
                         TabItem("Alertes", StrokeIcons.Bell, route == Route.Alerts) { vm.reset(Route.Alerts) },
                         TabItem("Réglages", StrokeIcons.Sliders, route == Route.Settings) { vm.reset(Route.Settings) },
@@ -159,4 +186,14 @@ fun ParentApp(
             }
         }
     }
+}
+}
+
+/** Écran suivant : glisse de 28 dp depuis la droite en apparaissant ; retour : depuis la gauche. */
+private fun screenTransition(reduced: Boolean, forward: Boolean, shift: Int): ContentTransform {
+    if (reduced) return EnterTransition.None togetherWith ExitTransition.None
+    val dir = if (forward) 1 else -1
+    val move = tween<androidx.compose.ui.unit.IntOffset>(Motion.SCREEN_MS, easing = Motion.Enter)
+    return (slideInHorizontally(move) { dir * shift } + fadeIn(tween(Motion.SCREEN_MS))) togetherWith
+        (slideOutHorizontally(move) { -dir * shift / 2 } + fadeOut(tween(Motion.SCREEN_MS / 2)))
 }

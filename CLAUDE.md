@@ -141,6 +141,9 @@ Principes :
 - Le message déclencheur affiché au parent n'est jamais gardé dans l'état : il vit le temps de l'affichage.
 - Genre de l'enfant inconnu : formulations neutres (« MisterCharles a identifié… », « en parler ensemble »).
 - Captures : `SCREENSHOTS_DIR=/tmp/captures ./gradlew :app-parent:testDebugUnitTest` (Robolectric, sans émulateur).
+- **V2 (appli Parent seulement, 11/12/2026)** : mêmes écrans, animations ajoutées (`app-parent/.../ui/motion/`).
+  Effet signature : gouttes pleines turquoise qui pâlissent (`DropWave`). Règles, valeurs et interdits : `docs/mouvement.md`.
+  Respecter « Supprimer les animations » (`LocalReducedMotion`). Faire valider chaque effet par Adrien en GIF (`MotionScreenshots`).
 
 ### Détection IA (sans données d'entraînement)
 
