@@ -24,6 +24,20 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
+    // Clé de signature fixe des APK de test (secrets GitHub, voir docs/signature-apk.md) : sans elle, Android
+    // refuse la mise à jour par-dessus. Variables absentes (CI, PC d'un autre) = clé debug habituelle.
+    val sharedKeystore = providers.environmentVariable("SIGNING_KEYSTORE_FILE").orNull
+    if (sharedKeystore != null) {
+        val sharedPassword = providers.environmentVariable("SIGNING_PASSWORD").get()
+        signingConfigs.create("shared") {
+            storeFile = file(sharedKeystore)
+            storePassword = sharedPassword
+            keyAlias = "mistercharles"
+            keyPassword = sharedPassword
+        }
+        buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("shared")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
