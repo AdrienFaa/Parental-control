@@ -10,6 +10,8 @@ sealed interface Route {
     data class ChildSteps(val childId: String) : Route // G02 Ce que l'enfant va faire
     data class Pair(val childId: String) : Route // P04
     data class FollowSetup(val childId: String) : Route // G03 Suivi en direct de l'installation
+    data class SettingsGuide(val childId: String, val step: Int) : Route // P18 à P18d Guide de réglage
+    data class SetupDone(val childId: String) : Route // P18e Tout est prêt
     data class Refused(val childId: String) : Route // P05
     data object Alerts : Route // P06, P07
     data class AlertDetail(val alertId: String, val revealNow: Boolean = false) : Route // P08, P09, P10

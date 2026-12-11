@@ -109,6 +109,11 @@ class ParentScreenshots {
     @Test fun g03_follow() = shot("G03_suivi_attente") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, false, false, null, {}) }
     @Test fun g03b_followConsent() = shot("G03b_suivi_accord") { FollowSetupScreen("Matteo", ChildPhone.THIS_PHONE, true, false, {}, {}) }
     @Test fun g03c_followDone() = shot("G03c_suivi_termine") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, true, true, null, {}) }
+    @Test fun p18_guideTopics() = shot("P18_guide_sujets") { SettingsGuideScreen(1, theoChild, {}, {}, {}, {}) }
+    @Test fun p18a_guideApps() = shot("P18a_guide_applis") { SettingsGuideScreen(2, theoChild, {}, {}, {}, {}) }
+    @Test fun p18b_guideLevel() = shot("P18b_guide_niveau") { SettingsGuideScreen(3, theoChild, {}, {}, {}, {}) }
+    @Test fun p18d_guideNotifications() = shot("P18d_guide_notifications") { SettingsGuideScreen(4, theoChild, {}, {}, {}, {}) }
+    @Test fun p18e_done() = shot("P18e_tout_est_pret") { SetupDoneScreen(theoChild) {} }
     @Test fun p05_refused() = shot("P05_refus") { RefusedScreen("Théo", {}, {}) }
     @Test fun p06_list() = shot("P06_alertes") { WithTabs(true) { AlertListScreen(state, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
     @Test fun p06b_listLea() = shot("P06b_alertes_lea") { WithTabs(true) { AlertListScreen(state, leaChild, AlertFilter.ALL, {}, {}, {}, {}) } }

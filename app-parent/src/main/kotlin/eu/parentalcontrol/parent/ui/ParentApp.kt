@@ -107,8 +107,22 @@ fun ParentApp(
                         consentGiven = c.protection.consentAt != null,
                         enabled = c.protection.active,
                         onOpenChildApp = { openChildApp(null) },
-                        onNext = { vm.reset(Route.Alerts) },
+                        onNext = { vm.navigate(Route.SettingsGuide(route.childId, 1)) },
                     )
+                }
+                is Route.SettingsGuide -> state.child(route.childId)?.let { c ->
+                    SettingsGuideScreen(
+                        route.step, c,
+                        onChange = { repo.updateSettings(c.profile.id, it) },
+                        onBack = { vm.back() },
+                        onRecommended = { vm.navigate(Route.SetupDone(route.childId)) },
+                        onNext = {
+                            vm.navigate(if (route.step < SETTINGS_GUIDE_STEPS) Route.SettingsGuide(route.childId, route.step + 1) else Route.SetupDone(route.childId))
+                        },
+                    )
+                }
+                is Route.SetupDone -> state.child(route.childId)?.let { c ->
+                    SetupDoneScreen(c) { vm.selectChild(c.profile.id); vm.reset(Route.Alerts) }
                 }
                 is Route.Pair -> {
                     val child = state.child(route.childId)
