@@ -128,7 +128,6 @@ fun ParentApp(
                         route.step, c,
                         onChange = { repo.updateSettings(c.profile.id, it) },
                         onBack = { vm.back() },
-                        onRecommended = { vm.navigate(Route.SetupDone(route.childId)) },
                         onNext = {
                             vm.navigate(if (route.step < SETTINGS_GUIDE_STEPS) Route.SettingsGuide(route.childId, route.step + 1) else Route.SetupDone(route.childId))
                         },
