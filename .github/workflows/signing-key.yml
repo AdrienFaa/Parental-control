@@ -1,0 +1,31 @@
+name: Créer la clé de signature
+
+# À lancer UNE SEULE FOIS. Fabrique la clé qui signe les APK de test (même clé à chaque version = mise à jour
+# possible sans désinstaller). Résultat : un petit fichier à télécharger en bas de la page, à recopier dans deux
+# secrets GitHub, puis à supprimer. Voir docs/signature-apk.md.
+on:
+  workflow_dispatch:
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Fabriquer la clé
+        run: |
+          PASS=$(openssl rand -hex 16)
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore k.jks -storetype PKCS12 -alias mistercharles \
+            -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=MisterCharles test" \
+            -storepass "$PASS" -keypass "$PASS"
+          mkdir out
+          { echo "SIGNING_PASSWORD"; echo "$PASS"; echo; echo "SIGNING_KEYSTORE_BASE64"; base64 -w0 k.jks; echo; } > out/valeurs-des-secrets.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cle-de-signature-a-recopier
+          path: out/
+          retention-days: 1

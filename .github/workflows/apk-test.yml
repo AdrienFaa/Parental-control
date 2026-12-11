@@ -98,6 +98,20 @@ jobs:
             echo "::warning::Pas de firebase/google-services.json : les applis attendront leurs messages en direct (plus de batterie)."
           fi
 
+      - name: Clé de signature fixe
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          # Même clé à chaque fabrication : Android accepte alors la mise à jour par-dessus l'ancienne version.
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::Secrets SIGNING_KEYSTORE_BASE64 / SIGNING_PASSWORD absents : lancer « Créer la clé de signature » (docs/signature-apk.md)"
+            exit 1
+          fi
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mistercharles.jks"
+          echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/mistercharles.jks" >> "$GITHUB_ENV"
+          echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Fabriquer les deux APK
         run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" --stacktrace
 

@@ -67,7 +67,7 @@ Le serveur sur votre PC (`server/README.md`) reste utile pour tester avec l'ému
 >   attendent sur le téléphone et partent dès qu'il revient.
 > - Les messages ne quittent le téléphone surveillé que chiffrés, et seulement si le parent demande
 >   à voir le message déclencheur. Il est effacé au bout de 30 jours.
-> - Pour une nouvelle version : désinstaller l'ancienne appli avant d'installer la nouvelle.
+> - Nouvelle version : installer par-dessus, sans désinstaller (clé fixe, voir docs/signature-apk.md).
 > - Pour tout arrêter : supprimer l'enfant dans l'appli Parent, puis désinstaller les deux applis.
 
 ---
@@ -77,6 +77,6 @@ Le serveur sur votre PC (`server/README.md`) reste utile pour tester avec l'ému
 - **Notifications du parent** : sans service de notification (Firebase, prévu plus tard), l'appli
   Parent reçoit les alertes tant qu'elle tourne en arrière-plan. Si Android la ferme, les alertes
   arrivent à sa prochaine ouverture.
-- **Mises à jour** : chaque fabrication est signée avec une clé de test différente, d'où la
-  désinstallation nécessaire avant chaque nouvelle version.
+- **Mises à jour** : toutes les versions sont signées par la même clé fixe (`docs/signature-apk.md`) :
+  installer par-dessus suffit, sans désinstaller ni refaire l'appairage.
 - **Un seul téléphone parent** par compte pour l'instant.
