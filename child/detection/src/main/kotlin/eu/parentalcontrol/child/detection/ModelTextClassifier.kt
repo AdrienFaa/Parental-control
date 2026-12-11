@@ -63,7 +63,7 @@ class ModelTextClassifier(
             AlertCategory.HARASSMENT,
             AlertCategory.SEXUAL_GROOMING,
             AlertCategory.VIOLENCE_THREATS,
-            AlertCategory.DRUGS_ALCOHOL,
+            AlertCategory.DRUGS,
         )
 
         /**
@@ -75,7 +75,7 @@ class ModelTextClassifier(
             AlertCategory.SEXUAL_GROOMING to Thresholds(medium = 0.3f, high = 0.5f, critical = 0.8f),
             AlertCategory.HARASSMENT to Thresholds(medium = 0.5f, high = 0.7f, critical = 0.9f),
             AlertCategory.VIOLENCE_THREATS to Thresholds(medium = 0.5f, high = 0.7f, critical = 0.9f),
-            AlertCategory.DRUGS_ALCOHOL to Thresholds(medium = 0.5f, high = 0.75f, critical = 0.95f),
+            AlertCategory.DRUGS to Thresholds(medium = 0.5f, high = 0.75f, critical = 0.95f),
         )
     }
 }

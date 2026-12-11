@@ -125,7 +125,7 @@ class RelayChildRepository(
             is ChildEvent.ProfileUpdated -> update {
                 it.copy(
                     firstName = event.firstName,
-                    categories = event.categories.mapNotNull { n -> AlertCategory.entries.firstOrNull { c -> c.name == n } }.toSet(),
+                    categories = AlertCategory.decodeSettings(event.categories),
                     apps = SourceApp.parseNames(event.apps),
                 )
             }
@@ -228,10 +228,10 @@ internal data class LocalChildData(
         val json = JSONObject()
             .put("consent", consent.name)
             .put("firstName", firstName)
-            .put("categories", JSONArray(categories.map { it.name }))
+            .put("categories", JSONArray(AlertCategory.encodeSettings(categories)))
             .put("apps", JSONArray(apps.map { it.name }))
             .put("sent", JSONArray(sent.map {
-                JSONObject().put("id", it.alertId).put("category", it.category.name).put("source", it.source.name)
+                JSONObject().put("id", it.alertId).put("category", it.category.wireName).put("source", it.source.name)
                     .put("direction", it.direction.name).put("at", it.at.epochSecond)
             }))
             .put("viewed", JSONArray(viewed.map { JSONObject().put("source", it.source.name).put("at", it.at.epochSecond) }))
@@ -253,12 +253,12 @@ internal data class LocalChildData(
                 LocalChildData(
                     consent = Consent.valueOf(json.optString("consent", Consent.UNKNOWN.name)),
                     firstName = if (json.isNull("firstName")) null else json.optString("firstName"),
-                    categories = json.optJSONArray("categories").strings().mapNotNull { n -> AlertCategory.entries.firstOrNull { it.name == n } }.toSet(),
+                    categories = AlertCategory.decodeSettings(json.optJSONArray("categories").strings()),
                     apps = SourceApp.parseNames(json.optJSONArray("apps").strings()),
                     // Une appli inconnue (version plus ancienne ou plus récente) est ignorée, sans effacer le reste.
                     sent = json.optJSONArray("sent").objects().mapNotNull {
                         SentAlert(
-                            it.getString("id"), AlertCategory.valueOf(it.getString("category")), SourceApp.fromName(it.getString("source")) ?: return@mapNotNull null,
+                            it.getString("id"), AlertCategory.fromWireName(it.getString("category")) ?: return@mapNotNull null, SourceApp.fromName(it.getString("source")) ?: return@mapNotNull null,
                             Direction.valueOf(it.optString("direction", "UNKNOWN")), Instant.ofEpochSecond(it.getLong("at")),
                         )
                     },

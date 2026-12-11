@@ -254,7 +254,7 @@ class ParentLink(
             Alert(
                 id = alertId,
                 childId = childDeviceId,
-                category = AlertCategory.valueOf(category),
+                category = AlertCategory.fromWireName(category) ?: return null,
                 severity = Severity.valueOf(severity),
                 source = SourceApp.fromName(source) ?: return null,
                 detectedAt = Instant.ofEpochSecond(detectedAtEpochSeconds),

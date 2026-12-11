@@ -101,7 +101,7 @@ class ChildLink(
         enqueue(
             FamilyMessage.AlertNotice(
                 alertId = alert.id,
-                category = alert.category.name,
+                category = alert.category.wireName,
                 severity = alert.severity.name,
                 source = alert.source.name,
                 detectedAtEpochSeconds = alert.detectedAt.epochSecond,

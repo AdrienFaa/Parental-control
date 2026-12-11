@@ -1,7 +1,8 @@
 package eu.parentalcontrol.child.detection
 
 import eu.parentalcontrol.core.model.AlertCategory
-import eu.parentalcontrol.core.model.AlertCategory.DRUGS_ALCOHOL
+import eu.parentalcontrol.core.model.AlertCategory.ALCOHOL
+import eu.parentalcontrol.core.model.AlertCategory.DRUGS
 import eu.parentalcontrol.core.model.AlertCategory.HARASSMENT
 import eu.parentalcontrol.core.model.AlertCategory.HATE_RACISM
 import eu.parentalcontrol.core.model.AlertCategory.SEXUAL_GROOMING
@@ -64,10 +65,13 @@ class KeywordClassifier(
             r(VIOLENCE_THREATS, HIGH, "je vais te frapper"),
             r(VIOLENCE_THREATS, HIGH, "t attendre a la sortie"),
 
-            r(DRUGS_ALCOHOL, HIGH, "cocaine"),
-            r(DRUGS_ALCOHOL, HIGH, "ecstasy"),
-            r(DRUGS_ALCOHOL, MEDIUM, "un joint"),
-            r(DRUGS_ALCOHOL, MEDIUM, "se bourrer la gueule"),
+            r(DRUGS, HIGH, "cocaine"),
+            r(DRUGS, HIGH, "ecstasy"),
+            r(DRUGS, MEDIUM, "un joint"),
+
+            r(ALCOHOL, HIGH, "coma ethylique"),
+            r(ALCOHOL, MEDIUM, "se bourrer la gueule"),
+            r(ALCOHOL, MEDIUM, "binge drinking"),
 
             r(HATE_RACISM, CRITICAL, "mort aux juifs"),
             r(HATE_RACISM, CRITICAL, "mort aux arabes"),

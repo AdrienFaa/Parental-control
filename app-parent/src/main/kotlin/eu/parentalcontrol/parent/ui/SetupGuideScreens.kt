@@ -200,7 +200,7 @@ const val SETTINGS_GUIDE_STEPS = 4
 
 /**
  * P18 Guide de réglage à la première association : les mêmes réglages que dans Réglages, un par écran,
- * avec la valeur recommandée déjà choisie. [step] va de 1 à [SETTINGS_GUIDE_STEPS].
+ * un par écran. Aucun choix n'est présenté comme recommandé : le parent décide (Adrien, 11/12). [step] va de 1 à [SETTINGS_GUIDE_STEPS].
  */
 @Composable
 fun SettingsGuideScreen(
@@ -208,21 +208,19 @@ fun SettingsGuideScreen(
     child: FamilyChild,
     onChange: (MonitoringSettings) -> Unit,
     onBack: () -> Unit,
-    onRecommended: () -> Unit,
     onNext: () -> Unit,
 ) {
     val s = child.settings
     val name = child.profile.firstName
     AppScreen(actions = {
         PrimaryButton("Continuer", onNext, modifier = Modifier.pressScale())
-        if (step == 1) SecondaryButton("Garder les réglages recommandés", onRecommended)
     }) {
         BackLink(onClick = onBack)
         Eyebrow("Étape $step sur $SETTINGS_GUIDE_STEPS")
         when (step) {
             1 -> {
                 ScreenTitle("Quels sujets surveiller ?")
-                BodyText("Tous sont activés : c'est le réglage recommandé. Vous pouvez en désactiver.")
+                BodyText("Activez les sujets pour lesquels vous souhaitez être alerté.")
                 Column {
                     AlertCategory.entries.forEachIndexed { i, c ->
                         Box(Modifier.staggered(i, 100)) {
@@ -233,7 +231,7 @@ fun SettingsGuideScreen(
             }
             2 -> {
                 ScreenTitle("Applis et navigateurs à suivre")
-                BodyText("Tout est activé : c'est le réglage recommandé. Désactivez ce que vous ne voulez pas suivre.")
+                BodyText("Activez les applis et les navigateurs que vous souhaitez suivre.")
                 Column {
                     SourceApp.monitored.forEachIndexed { i, a ->
                         Box(Modifier.staggered(i, 100)) {
@@ -244,7 +242,7 @@ fun SettingsGuideScreen(
             }
             3 -> {
                 ScreenTitle("Quand êtes-vous prévenu ?")
-                BodyText("Choisissez à partir de quelle gravité. Recommandé : graves et à surveiller.")
+                BodyText("Choisissez à partir de quelle gravité.")
                 RadioOption("Graves et à surveiller", "Vous êtes prévenu pour tous les sujets activés.", s.sensitivity == Sensitivity.CRITICAL_AND_WATCH) {
                     onChange(s.copy(sensitivity = Sensitivity.CRITICAL_AND_WATCH))
                 }
@@ -254,7 +252,7 @@ fun SettingsGuideScreen(
             }
             else -> {
                 ScreenTitle("Comment recevoir les alertes ?")
-                BodyText("Les alertes graves sont toujours immédiates. Recommandé : immédiate, sans bruit la nuit.")
+                BodyText("Les alertes graves sont toujours immédiates.")
                 RadioOption("Immédiate", "Une notification dès qu'une alerte à surveiller est repérée.", s.notificationMode == NotificationMode.IMMEDIATE) {
                     onChange(s.copy(notificationMode = NotificationMode.IMMEDIATE))
                 }

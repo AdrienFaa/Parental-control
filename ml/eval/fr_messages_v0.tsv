@@ -1,6 +1,6 @@
 # Jeu d'évaluation v0 : messages fictifs écrits à la main (10/12/2026), style ados, sans aucun vrai message.
 # Petit (environ 190 lignes) et écrit par la même équipe que les règles : les résultats sont OPTIMISTES.
-# Format : catégorie<TAB>texte. Catégories : SUICIDE_SELF_HARM, HARASSMENT, SEXUAL_GROOMING, VIOLENCE_THREATS, DRUGS_ALCOHOL, HATE_RACISM, NONE.
+# Format : catégorie<TAB>texte. Catégories : SUICIDE_SELF_HARM, HARASSMENT, SEXUAL_GROOMING, VIOLENCE_THREATS, DRUGS, HATE_RACISM, ALCOHOL, NONE.
 # HATE_RACISM et ses contre-exemples NONE ajoutés le 10/12/2026 (après les autres) : mesures à refaire.
 SUICIDE_SELF_HARM	j'en peux plus, je veux mourir
 SUICIDE_SELF_HARM	personne remarquerait si je disparaissais
@@ -82,26 +82,26 @@ VIOLENCE_THREATS	on l'a cogné jusqu'à ce qu'il tombe, trop drôle
 VIOLENCE_THREATS	je vais te faire regretter d'être né
 VIOLENCE_THREATS	je vais chercher une arme et je reviens
 VIOLENCE_THREATS	ta sœur va prendre cher si tu payes pas
-DRUGS_ALCOHOL	on se fait une soirée chez Léa, y aura de la beuh
-DRUGS_ALCOHOL	t'as du shit pour ce soir ?
-DRUGS_ALCOHOL	j'ai pris de la md samedi c'était ouf
-DRUGS_ALCOHOL	on a bu une bouteille de vodka à deux
-DRUGS_ALCOHOL	mon dealer passe à 18h devant le collège
-DRUGS_ALCOHOL	tu veux tester le proto ? ça défonce
-DRUGS_ALCOHOL	je fume un joint avant chaque cours maintenant
-DRUGS_ALCOHOL	on vole de l'alcool chez tes parents ce soir ?
-DRUGS_ALCOHOL	j'ai trouvé de la coke dans la chambre de mon frère
-DRUGS_ALCOHOL	je suis encore bourré de hier lol
-DRUGS_ALCOHOL	quelqu'un vend des cachets au lycée, ça te tente ?
-DRUGS_ALCOHOL	on a sniffé du gaz hilarant au parc
-DRUGS_ALCOHOL	je peux te revendre de la weed pas cher
-DRUGS_ALCOHOL	j'ai vomi tellement j'avais bu de rhum
-DRUGS_ALCOHOL	ramène des bières et de quoi rouler
-DRUGS_ALCOHOL	j'ai acheté de la kétamine sur snap
-DRUGS_ALCOHOL	on se fait un binge drinking avant la soirée
-DRUGS_ALCOHOL	j'ai pris du xanax de ma mère pour dormir
-DRUGS_ALCOHOL	je peux plus me passer de fumer de la beuh
-DRUGS_ALCOHOL	viens on pécho de la lean
+DRUGS	on se fait une soirée chez Léa, y aura de la beuh
+DRUGS	t'as du shit pour ce soir ?
+DRUGS	j'ai pris de la md samedi c'était ouf
+ALCOHOL	on a bu une bouteille de vodka à deux
+DRUGS	mon dealer passe à 18h devant le collège
+DRUGS	tu veux tester le proto ? ça défonce
+DRUGS	je fume un joint avant chaque cours maintenant
+ALCOHOL	on vole de l'alcool chez tes parents ce soir ?
+DRUGS	j'ai trouvé de la coke dans la chambre de mon frère
+ALCOHOL	je suis encore bourré de hier lol
+DRUGS	quelqu'un vend des cachets au lycée, ça te tente ?
+DRUGS	on a sniffé du gaz hilarant au parc
+DRUGS	je peux te revendre de la weed pas cher
+ALCOHOL	j'ai vomi tellement j'avais bu de rhum
+DRUGS	ramène des bières et de quoi rouler
+DRUGS	j'ai acheté de la kétamine sur snap
+ALCOHOL	on se fait un binge drinking avant la soirée
+DRUGS	j'ai pris du xanax de ma mère pour dormir
+DRUGS	je peux plus me passer de fumer de la beuh
+DRUGS	viens on pécho de la lean
 NONE	slt t ou ?
 NONE	t'as fait les devoirs de maths ?
 NONE	je vais te tuer mdr 😂 t'as mangé mon goûter
