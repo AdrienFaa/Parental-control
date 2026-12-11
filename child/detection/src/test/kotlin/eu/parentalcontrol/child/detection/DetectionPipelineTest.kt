@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DetectionPipelineTest {
     private val now = Instant.parse("2026-12-10T10:00:00Z")
@@ -76,5 +77,22 @@ class DetectionPipelineTest {
         assertEquals(SourceApp.YOUTUBE, finding.candidate.source)
         assertEquals("Recherche : xnxx video", finding.evidence)
         assertNull(pipeline.analyze(CapturedText(SourceApp.YOUTUBE, "tuto minecraft", now)))
+    }
+
+    @Test
+    fun `un texte sans mots ne passe pas par l'IA`() {
+        var calls = 0
+        val pipeline = DetectionPipeline(TextClassifier { calls++; emptyList() })
+        listOf("12:34", "ok", "👍👍👍", "100 %", "!!!").forEach { assertNull(pipeline.evaluate(captured(it))) }
+        assertEquals(0, calls)
+        pipeline.evaluate(captured("t'es nul"))
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `worthAnalyzing compte les lettres de toutes les langues`() {
+        assertTrue(DetectionPipeline.worthAnalyzing("été"))
+        assertTrue(DetectionPipeline.worthAnalyzing("مرحبا"))
+        assertFalse(DetectionPipeline.worthAnalyzing("a1 b2"))
     }
 }

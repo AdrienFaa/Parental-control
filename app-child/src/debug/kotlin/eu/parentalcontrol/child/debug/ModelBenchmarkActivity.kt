@@ -29,6 +29,7 @@ import eu.parentalcontrol.child.detection.AnchorClassifier
 import eu.parentalcontrol.child.detection.AnchorSet
 import eu.parentalcontrol.child.detection.ModelBenchmark
 import eu.parentalcontrol.child.detection.OnDeviceDetector
+import eu.parentalcontrol.core.model.ActivityStats
 import eu.parentalcontrol.child.capture.CaptureSinkProvider
 import eu.parentalcontrol.core.model.CapturedText
 import eu.parentalcontrol.core.model.Direction
@@ -51,10 +52,16 @@ class ModelBenchmarkActivity : ComponentActivity() {
     private var phrase by mutableStateOf("")
     private var verdict by mutableStateOf("")
     private var busy by mutableStateOf(false)
+    private var activity by mutableStateOf(ActivityReport.text())
     private var simulation by mutableStateOf("")
 
     @Volatile private var detector: AnchorClassifier? = null
     private var loadReport = ""
+
+    override fun onResume() {
+        super.onResume()
+        activity = ActivityReport.text()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +95,12 @@ class ModelBenchmarkActivity : ComponentActivity() {
                         Text("Vitesse sur ce téléphone", style = MaterialTheme.typography.titleMedium)
                         SecondaryButton(if (busy) "Calcul en cours…" else "Lancer la mesure", ::benchmark, enabled = !busy)
                         if (report.isNotEmpty()) SelectionContainer { Text(report, style = MaterialTheme.typography.bodyMedium) }
+                        HorizontalDivider()
+                        Text("Activité (test batterie)", style = MaterialTheme.typography.titleMedium)
+                        Text("Nombres seulement : aucun message n'est affiché ni enregistré.")
+                        SelectionContainer { Text(activity, style = MaterialTheme.typography.bodyMedium) }
+                        SecondaryButton("Actualiser", { activity = ActivityReport.text() })
+                        SecondaryButton("Remettre à zéro", { ActivityStats.reset(); activity = ActivityReport.text() })
                     }
                 }
             }

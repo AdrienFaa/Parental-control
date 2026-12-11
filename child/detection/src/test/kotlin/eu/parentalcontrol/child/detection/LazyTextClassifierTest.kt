@@ -40,4 +40,17 @@ class LazyTextClassifierTest {
         assertEquals(1, errors.size)
         assertEquals(1, loads)
     }
+
+    @Test
+    fun `plusieurs fils en meme temps ne chargent le modele qu'une fois`() {
+        val loads = java.util.concurrent.atomic.AtomicInteger()
+        val lazy = LazyTextClassifier(keywords) {
+            loads.incrementAndGet()
+            Thread.sleep(50) // chargement lent
+            TextClassifier { listOf(fromModel) }
+        }
+        val threads = (1..8).map { Thread { lazy.classify("x") }.apply { start() } }
+        threads.forEach { it.join() }
+        assertEquals(1, loads.get())
+    }
 }
