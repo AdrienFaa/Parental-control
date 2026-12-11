@@ -53,13 +53,15 @@ import androidx.compose.ui.unit.dp
 fun AppScreen(
     modifier: Modifier = Modifier,
     topPadding: Dp = 32.dp,
+    /** Fond de l'écran. Transparent quand l'écran dessine lui-même un décor dessous (accueil Parent V2). */
+    background: Color = AppColors.Background,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .fillMaxSize()
-            .background(AppColors.Background)
+            .background(background)
             .safeDrawingPadding(),
     ) {
         Column(

@@ -2,6 +2,10 @@ package eu.parentalcontrol.parent.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import eu.parentalcontrol.parent.ui.motion.SweepSectionHeader
+import eu.parentalcontrol.parent.ui.motion.pressScale
+import eu.parentalcontrol.parent.ui.motion.staggered
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,18 +66,18 @@ fun SettingsScreen(child: FamilyChild, onPickChild: () -> Unit, open: (Route) ->
     AppScreen {
         ScreenTitle("Réglages")
         TextLink("Pour $name ﹀", onPickChild)
-        SectionHeader("Alertes")
+        SweepSectionHeader("Alertes", delayMs = 100)
         Column {
-            NavRow("Sujets surveillés", { open(Route.Topics) }, SettingsTexts.topics(s))
-            NavRow("Applis surveillées", { open(Route.Apps) }, SettingsTexts.apps(s))
-            NavRow("Sensibilité", { open(Route.Sensitivity) }, SettingsTexts.sensitivity(s))
-            NavRow("Notifications", { open(Route.Notifications) }, SettingsTexts.notifications(s))
+            Box(Modifier.staggered(0, 120)) { NavRow("Sujets surveillés", { open(Route.Topics) }, SettingsTexts.topics(s)) }
+            Box(Modifier.staggered(1, 120)) { NavRow("Applis surveillées", { open(Route.Apps) }, SettingsTexts.apps(s)) }
+            Box(Modifier.staggered(2, 120)) { NavRow("Sensibilité", { open(Route.Sensitivity) }, SettingsTexts.sensitivity(s)) }
+            Box(Modifier.staggered(3, 120)) { NavRow("Notifications", { open(Route.Notifications) }, SettingsTexts.notifications(s)) }
         }
-        SectionHeader("Compte")
+        SweepSectionHeader("Compte", delayMs = 300)
         Column {
-            NavRow("Ajouter un enfant", { open(Route.AddChild) })
-            NavRow(name, { open(Route.ChildCard) }, if (child.protection.active) "Protection active" else "Protection coupée")
-            NavRow("Aide et numéros utiles", { open(Route.Help) })
+            Box(Modifier.staggered(0, 350)) { NavRow("Ajouter un enfant", { open(Route.AddChild) }) }
+            Box(Modifier.staggered(1, 350)) { NavRow(name, { open(Route.ChildCard) }, if (child.protection.active) "Protection active" else "Protection coupée") }
+            Box(Modifier.staggered(2, 350)) { NavRow("Aide et numéros utiles", { open(Route.Help) }) }
         }
         SmallText("$name voit la liste des sujets et des applis surveillés dans son appli. Les réglages sont propres à chaque enfant. Les messages ne sont pas stockés.")
     }
@@ -87,8 +91,8 @@ fun TopicsScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (Mo
         ScreenTitle("Sujets surveillés")
         BodyText("${Brand.NAME} ne cherche que ces sujets. Un sujet désactivé ne déclenche aucune alerte.")
         Column {
-            AlertCategory.entries.forEach { c ->
-                ToggleRow(AlertTexts.topicLabel(c), AlertTexts.topicDescription(c), c in settings.categories) { on -> onChange(settings.withCategory(c, on)) }
+            AlertCategory.entries.forEachIndexed { i, c ->
+                Box(Modifier.staggered(i, 100)) { ToggleRow(AlertTexts.topicLabel(c), AlertTexts.topicDescription(c), c in settings.categories) { on -> onChange(settings.withCategory(c, on)) } }
             }
         }
     }
@@ -102,8 +106,8 @@ fun AppsScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (Moni
         ScreenTitle("Applis surveillées")
         BodyText("${Brand.NAME} lit le texte seulement dans les applis activées.")
         Column {
-            SourceApp.monitored.forEach { a ->
-                ToggleRow(a.labelFr, SettingsTexts.appDescription(a), a in settings.apps) { on -> onChange(settings.withApp(a, on)) }
+            SourceApp.monitored.forEachIndexed { i, a ->
+                Box(Modifier.staggered(i, 100)) { ToggleRow(a.labelFr, SettingsTexts.appDescription(a), a in settings.apps) { on -> onChange(settings.withApp(a, on)) } }
             }
         }
     }
@@ -157,9 +161,9 @@ fun ChildrenScreen(state: ParentState, selectedId: String?, onBack: () -> Unit, 
         BackLink(onClick = onBack)
         ScreenTitle("Vos enfants")
         Column {
-            state.pairedChildren.forEach { c ->
+            state.pairedChildren.forEachIndexed { i, c ->
                 val unread = state.inbox.unread(c.profile.id, c.settings)
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(c.profile.id) }) {
+                Column(Modifier.staggered(i).fillMaxWidth().pressScale().clickable(role = Role.Button) { onPick(c.profile.id) }) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(c.profile.firstName, style = AppType.RowStrong)
@@ -220,11 +224,11 @@ fun HelpScreen(onBack: () -> Unit) {
     AppScreen {
         BackLink("Réglages", onBack)
         ScreenTitle("Aide")
-        SectionHeader("Numéros utiles, gratuits")
+        SweepSectionHeader("Numéros utiles, gratuits", delayMs = 100)
         Column {
             HelpLines.parentDirectory.forEach { (label, number) -> InfoRow(label, number) }
         }
-        SectionHeader("Réactiver la protection")
+        SweepSectionHeader("Réactiver la protection", delayMs = 300)
         listOf(
             "Ouvrez ${Brand.NAME} Enfant sur le téléphone de votre enfant.",
             "Touchez « Réactiver ».",
