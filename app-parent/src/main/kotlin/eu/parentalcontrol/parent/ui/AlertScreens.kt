@@ -69,6 +69,8 @@ fun AlertListScreen(
     onPickChild: () -> Unit,
     onOpen: (Alert) -> Unit,
     onOpenProtection: () -> Unit,
+    notificationsOff: Boolean = false,
+    onEnableNotifications: () -> Unit = {},
 ) {
     val now = Instant.now()
     val visible = state.inbox.visible(child.profile.id, child.settings, filter)
@@ -89,6 +91,16 @@ fun AlertListScreen(
             ChoiceChip("À lire ($unread)", filter == AlertFilter.UNREAD, { onFilter(AlertFilter.UNREAD) })
         }
         Column {
+            // Sans l'autorisation Android, le parent ne reçoit aucune alerte : on le dit tant que ce n'est pas réglé.
+            if (notificationsOff) {
+                AlertRow(
+                    unread = true,
+                    title = "Notifications désactivées",
+                    meta = "Vous ne serez pas prévenu des alertes",
+                    pill = { StatusPill("À régler", problem = true) },
+                    onClick = onEnableNotifications,
+                )
+            }
             if (!child.protection.active && child.pairing is eu.parentalcontrol.parent.data.PairingState.Paired) {
                 AlertRow(
                     unread = true,

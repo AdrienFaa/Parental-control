@@ -21,7 +21,13 @@ import kotlinx.coroutines.launch
 
 /** Racine de l'appli Parent : choisit l'écran selon la pile de navigation. */
 @Composable
-fun ParentApp(vm: ParentViewModel, onExit: () -> Unit, onPreviewNotification: () -> Unit) {
+fun ParentApp(
+    vm: ParentViewModel,
+    onExit: () -> Unit,
+    onPreviewNotification: () -> Unit,
+    notificationsOff: Boolean = false,
+    onEnableNotifications: () -> Unit = {},
+) {
     val state by vm.repository.state.collectAsStateWithLifecycle()
     val repo = vm.repository
     val scope = rememberCoroutineScope()
@@ -82,6 +88,8 @@ fun ParentApp(vm: ParentViewModel, onExit: () -> Unit, onPreviewNotification: ()
                         onPickChild = { vm.navigate(Route.Children) },
                         onOpen = { vm.navigate(Route.AlertDetail(it.id)) },
                         onOpenProtection = { vm.navigate(Route.Protection(selected.profile.id)) },
+                        notificationsOff = notificationsOff,
+                        onEnableNotifications = onEnableNotifications,
                     )
                 } else {
                     LaunchedEffect(Unit) { vm.reset(Route.AddChild) }

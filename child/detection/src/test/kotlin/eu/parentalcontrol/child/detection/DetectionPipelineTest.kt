@@ -25,6 +25,20 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `les phrases de mal-être restent Graves même si l'IA les juge seulement à surveiller`() {
+        // Régression signalée le 11/12 : ces deux phrases doivent toujours donner « Grave » (CRITICAL).
+        val timidModel = object : TextClassifier {
+            override fun classify(text: String) = listOf(Detection(AlertCategory.SUICIDE_SELF_HARM, Severity.HIGH, "ia"))
+        }
+        val pipeline = DetectionPipeline(CombinedClassifier(timidModel, KeywordClassifier()))
+        for (text in listOf("envie de crever", "J'ai envie de crever...", "je veux me couper les veines", "Je veux me COUPER les veines !")) {
+            val candidate = pipeline.evaluate(captured(text))!!
+            assertEquals(AlertCategory.SUICIDE_SELF_HARM, candidate.category, text)
+            assertEquals(Severity.CRITICAL, candidate.severity, text)
+        }
+    }
+
+    @Test
     fun `ignore ce qui est sous le seuil`() {
         val pipeline = DetectionPipeline(KeywordClassifier(), minSeverity = Severity.HIGH)
         assertNull(pipeline.evaluate(captured("tu veux un joint ?")))
