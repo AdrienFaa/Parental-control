@@ -3,10 +3,12 @@ package eu.parentalcontrol.parent.ui
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import eu.parentalcontrol.core.presentation.AlertFilter
+import eu.parentalcontrol.core.presentation.ChildPhone
 import eu.parentalcontrol.parent.ParentApplication
 import eu.parentalcontrol.parent.data.ParentRepository
 
@@ -18,6 +20,10 @@ class ParentViewModel(app: Application) : AndroidViewModel(app) {
     val backStack = mutableStateListOf(initialRoute())
     var selectedChildId by mutableStateOf(repository.state.value.pairedChildren.firstOrNull()?.profile?.id)
     var filter by mutableStateOf(AlertFilter.ALL)
+
+    /** Où le parent installe l'appli Enfant, par enfant (guide d'installation). */
+    val childPhone = mutableStateMapOf<String, ChildPhone>()
+    fun childPhone(childId: String): ChildPhone = childPhone[childId] ?: ChildPhone.CHILD_PHONE
 
     val current: Route get() = backStack.last()
 

@@ -1,6 +1,8 @@
 package eu.parentalcontrol.parent
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
                 ParentApp(
                     vm, onExit = { finish() }, onPreviewNotification = ::onPreviewNotification,
                     notificationsOff = notificationsOff, onEnableNotifications = ::enableNotifications,
+                    openChildApp = ::openChildApp,
                 )
             }
         }
@@ -99,6 +102,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Guide d'installation, les deux applis sur le même téléphone : ouvre l'appli Enfant et copie le code d'association.
+     * Seul ce paquet est déclaré dans `<queries>` du manifeste (pas de QUERY_ALL_PACKAGES).
+     */
+    private fun openChildApp(code: String?): Boolean {
+        val launch = packageManager.getLaunchIntentForPackage(CHILD_PACKAGE) ?: return false
+        if (code != null) {
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Code d'association", code))
+        }
+        startActivity(launch)
+        return true
+    }
+
     private fun onPreviewNotification() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -113,6 +129,8 @@ class MainActivity : ComponentActivity() {
         (application as ParentApplication).notifier.showUnread(vm.repository.state.value)
     }
 }
+
+private const val CHILD_PACKAGE = "eu.parentalcontrol.child"
 
 object AlertNotifierActions {
     const val OPEN_ALERTS = "eu.parentalcontrol.parent.OPEN_ALERTS"

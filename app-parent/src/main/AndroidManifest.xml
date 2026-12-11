@@ -4,6 +4,12 @@
     <!-- Notification des alertes (Android 13+ : demandée au premier aperçu). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Guide d'installation : ouvrir l'appli Enfant quand les deux applis sont sur le même téléphone.
+         Visibilité limitée à ce seul paquet (jamais QUERY_ALL_PACKAGES). -->
+    <queries>
+        <package android:name="eu.parentalcontrol.child" />
+    </queries>
+
     <application
         android:name=".ParentApplication"
         android:allowBackup="false"

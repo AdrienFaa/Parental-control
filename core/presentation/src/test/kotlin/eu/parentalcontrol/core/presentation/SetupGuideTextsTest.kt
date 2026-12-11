@@ -1,0 +1,54 @@
+package eu.parentalcontrol.core.presentation
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SetupGuideTextsTest {
+    private val all: List<String> = ChildPhone.entries.flatMap { c ->
+        SetupGuideTexts.installSteps(c, "Matteo") + SetupGuideTexts.childSteps(c, "Matteo") +
+            listOf(
+                SetupGuideTexts.childStepsTitle(c, "Matteo"), SetupGuideTexts.childStepsIntro(c, "Matteo"),
+                SetupGuideTexts.pairBody(c, "Matteo", showQr = false), SetupGuideTexts.followTitle(c, "Matteo"),
+                SetupGuideTexts.phoneChoice(c, "Matteo"), SetupGuideTexts.phoneChoiceDescription(c),
+            )
+    } + listOf(
+        SetupGuideTexts.RESTRICTED_HELP, SetupGuideTexts.BATTERY_HELP, SetupGuideTexts.VERIFY_SAME_PHONE,
+        SetupGuideTexts.followNote("Matteo", false, false), SetupGuideTexts.followNote("Matteo", true, false),
+        SetupGuideTexts.followNote("Matteo", true, true),
+    )
+
+    @Test fun noScanWithoutQr() {
+        ChildPhone.entries.forEach { assertFalse(SetupGuideTexts.pairBody(it, "Matteo", showQr = false).contains("scann")) }
+        assertTrue(SetupGuideTexts.pairBody(ChildPhone.CHILD_PHONE, "Matteo", showQr = true).contains("scannez"))
+    }
+
+    @Test fun avoidsGuaranteeWords() {
+        // Le libellé du réglage Android est cité tel quel ; ailleurs, pas de promesse de protection.
+        all.map { it.replace(SetupGuideTexts.ACCESSIBILITY_ENTRY, "") }.forEach { text ->
+            listOf("protège", "protection", "protéger", "sécurise").forEach { word -> assertFalse(text.lowercase().contains(word), text) }
+        }
+    }
+
+    @Test fun neverWaf() = all.forEach { assertFalse(it.contains("WAF"), it) }
+
+    @Test fun samePhoneSendsBackHere() {
+        val steps = SetupGuideTexts.childSteps(ChildPhone.THIS_PHONE, "Matteo")
+        assertEquals(4, steps.size)
+        assertTrue(steps[1].startsWith("Revenir ici"))
+        assertTrue(SetupGuideTexts.pairBody(ChildPhone.THIS_PHONE, "Matteo", false).contains("Revenez ensuite ici"))
+    }
+
+    @Test fun followStepsTickThemselves() {
+        assertEquals(listOf(true, false, false), SetupGuideTexts.followSteps("Matteo", false, false).map { it.done })
+        assertEquals(listOf(true, true, false), SetupGuideTexts.followSteps("Matteo", true, false).map { it.done })
+        // Accessibilité activée : l'accord a forcément été donné, même si l'événement n'est pas encore arrivé.
+        assertEquals(listOf(true, true, true), SetupGuideTexts.followSteps("Matteo", false, true).map { it.done })
+    }
+
+    @Test fun restrictedSettingsHelpNamesTheMenu() {
+        assertTrue(SetupGuideTexts.RESTRICTED_HELP.contains("Autoriser les paramètres restreints"))
+        assertTrue(SetupGuideTexts.RESTRICTED_HELP.contains("MisterCharles Enfant"))
+    }
+}

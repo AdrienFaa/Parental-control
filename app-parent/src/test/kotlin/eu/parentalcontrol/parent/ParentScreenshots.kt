@@ -21,6 +21,7 @@ import eu.parentalcontrol.core.model.Direction
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertFilter
+import eu.parentalcontrol.core.presentation.ChildPhone
 import eu.parentalcontrol.core.presentation.AlertInbox
 import eu.parentalcontrol.core.presentation.AlertNotificationContent
 import eu.parentalcontrol.core.ui.AppTheme
@@ -91,10 +92,23 @@ class ParentScreenshots {
     @Test fun p02_email() = shot("P02_email") { EmailScreen({}, {}, {}) }
     @Test fun p02b_code() = shot("P02b_code") { CodeScreen("parent@exemple.fr", {}, {}, { true }, {}) }
     @Test fun p03_addChild() = shot("P03_ajout_enfant") { AddChildScreen(false, {}) { _, _ -> } }
-    @Test fun p04_pair() = shot("P04_association") {
-        PairScreen(theoChild.copy(pairing = PairingState.Waiting("472918", "pcpair:1:472918:demo", now)), {}, {}, {})
-    }
+    private val matteoWaiting by lazy { FamilyChild(ChildProfile("matteo", "Matteo", AgeRange.AGE_11_13), pairing = PairingState.Waiting("472918", "pcpair:1:472918:demo", now)) }
+    @Test fun p04_pair() = shot("P04_association") { PairScreen(matteoWaiting, {}, {}, {}) }
     @Test fun p04b_verify() = shot("P04b_verification") { PairScreen(theoChild.copy(pairing = PairingState.Verify("4829 1307 5531")), {}, {}, {}) }
+    // Guide d'installation (G01 à G03) et écran du code dans les deux cas (téléphone de l'enfant, même téléphone).
+    @Test fun g01_install() = shot("G01_installer_enfant") { InstallChildScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}, {}) }
+    @Test fun g01b_installSamePhone() = shot("G01b_installer_meme_telephone") { InstallChildScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}, {}) }
+    @Test fun g02_childSteps() = shot("G02_etapes_enfant") { ChildStepsScreen("Matteo", ChildPhone.CHILD_PHONE, {}, {}) }
+    @Test fun g02b_childStepsSamePhone() = shot("G02b_etapes_meme_telephone") { ChildStepsScreen("Matteo", ChildPhone.THIS_PHONE, {}, {}) }
+    @Test fun g04_pairSamePhone() = shot("P04c_association_meme_telephone") {
+        PairScreen(matteoWaiting, {}, {}, {}, phone = ChildPhone.THIS_PHONE, onOpenChildApp = { true })
+    }
+    @Test fun g04b_verifySamePhone() = shot("P04d_verification_meme_telephone") {
+        PairScreen(matteoWaiting.copy(pairing = PairingState.Verify("4829 1307 5531")), {}, {}, {}, phone = ChildPhone.THIS_PHONE)
+    }
+    @Test fun g03_follow() = shot("G03_suivi_attente") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, false, false, null, {}) }
+    @Test fun g03b_followConsent() = shot("G03b_suivi_accord") { FollowSetupScreen("Matteo", ChildPhone.THIS_PHONE, true, false, {}, {}) }
+    @Test fun g03c_followDone() = shot("G03c_suivi_termine") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, true, true, null, {}) }
     @Test fun p05_refused() = shot("P05_refus") { RefusedScreen("Théo", {}, {}) }
     @Test fun p06_list() = shot("P06_alertes") { WithTabs(true) { AlertListScreen(state, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
     @Test fun p06b_listLea() = shot("P06b_alertes_lea") { WithTabs(true) { AlertListScreen(state, leaChild, AlertFilter.ALL, {}, {}, {}, {}) } }

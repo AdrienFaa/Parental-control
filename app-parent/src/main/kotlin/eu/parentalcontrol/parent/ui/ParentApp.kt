@@ -42,6 +42,8 @@ fun ParentApp(
     onPreviewNotification: () -> Unit,
     notificationsOff: Boolean = false,
     onEnableNotifications: () -> Unit = {},
+    /** Ouvre l'appli Enfant installée sur ce téléphone, code copié si fourni. false si elle n'est pas installée. */
+    openChildApp: (code: String?) -> Boolean = { false },
 ) {
     val state by vm.repository.state.collectAsStateWithLifecycle()
     val repo = vm.repository
@@ -80,8 +82,33 @@ fun ParentApp(
                 )
                 Route.AddChild -> AddChildScreen(canGoBack = vm.backStack.size > 1, onBack = { vm.back() }) { name, age ->
                     val child = repo.addChild(name, age)
-                    scope.launch { repo.startPairing(child.id) }
-                    vm.navigate(Route.Pair(child.id))
+                    vm.navigate(Route.InstallChild(child.id))
+                }
+                is Route.InstallChild -> state.child(route.childId)?.let { c ->
+                    InstallChildScreen(
+                        c.profile.firstName, vm.childPhone(route.childId),
+                        onPhone = { vm.childPhone[route.childId] = it },
+                        onBack = { vm.back() },
+                        onNext = { vm.navigate(Route.ChildSteps(route.childId)) },
+                    )
+                }
+                is Route.ChildSteps -> state.child(route.childId)?.let { c ->
+                    ChildStepsScreen(c.profile.firstName, vm.childPhone(route.childId), onBack = { vm.back() }) {
+                        scope.launch { repo.startPairing(route.childId) }
+                        vm.navigate(Route.Pair(route.childId))
+                    }
+                }
+                is Route.FollowSetup -> state.child(route.childId)?.let { c ->
+                    if (active) LaunchedEffect(c.pairing) {
+                        if (c.pairing == PairingState.Refused) vm.reset(Route.Refused(c.profile.id))
+                    }
+                    FollowSetupScreen(
+                        c.profile.firstName, vm.childPhone(route.childId),
+                        consentGiven = c.protection.consentAt != null,
+                        enabled = c.protection.active,
+                        onOpenChildApp = { openChildApp(null) },
+                        onNext = { vm.reset(Route.Alerts) },
+                    )
                 }
                 is Route.Pair -> {
                     val child = state.child(route.childId)
@@ -90,7 +117,7 @@ fun ParentApp(
                     } else {
                         if (active) LaunchedEffect(child.pairing) {
                             when (child.pairing) {
-                                is PairingState.Paired -> { vm.selectChild(child.profile.id); vm.reset(Route.Alerts) }
+                                is PairingState.Paired -> { vm.selectChild(child.profile.id); vm.reset(Route.FollowSetup(child.profile.id)) }
                                 PairingState.Refused -> { vm.back(); vm.navigate(Route.Refused(child.profile.id)) }
                                 else -> Unit
                             }
@@ -100,6 +127,8 @@ fun ParentApp(
                             onBack = { repo.cancelPairing(child.profile.id); vm.back() },
                             onConfirm = { repo.confirmFingerprint(child.profile.id) },
                             onMismatch = { scope.launch { repo.startPairing(child.profile.id) } },
+                            phone = vm.childPhone(child.profile.id),
+                            onOpenChildApp = { openChildApp(it) },
                         )
                     }
                 }

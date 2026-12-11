@@ -6,7 +6,10 @@ sealed interface Route {
     data object Email : Route // P02
     data class Code(val email: String) : Route // P02b
     data object AddChild : Route // P03
+    data class InstallChild(val childId: String) : Route // G01 Installer l'appli Enfant
+    data class ChildSteps(val childId: String) : Route // G02 Ce que l'enfant va faire
     data class Pair(val childId: String) : Route // P04
+    data class FollowSetup(val childId: String) : Route // G03 Suivi en direct de l'installation
     data class Refused(val childId: String) : Route // P05
     data object Alerts : Route // P06, P07
     data class AlertDetail(val alertId: String, val revealNow: Boolean = false) : Route // P08, P09, P10
