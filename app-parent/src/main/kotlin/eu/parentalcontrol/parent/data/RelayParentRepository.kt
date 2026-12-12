@@ -12,6 +12,7 @@ import eu.parentalcontrol.core.model.NotificationMode
 import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertInbox
+import eu.parentalcontrol.core.presentation.LoginTexts
 import eu.parentalcontrol.core.sync.HttpRelayApi
 import eu.parentalcontrol.core.sync.PairingProgress
 import eu.parentalcontrol.core.sync.ParentEvent
@@ -23,10 +24,12 @@ import eu.parentalcontrol.core.sync.android.RelaySettings
 import eu.parentalcontrol.core.sync.android.PushRegistration
 import eu.parentalcontrol.core.sync.android.SyncLoop
 import eu.parentalcontrol.core.sync.android.WakeGate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,13 +88,27 @@ class RelayParentRepository(context: Context) : ParentRepository {
         wakeGate.wake()
     }
 
-    override suspend fun requestLoginCode(email: String) {
-        withContext(Dispatchers.IO) {
+    override suspend fun requestLoginCode(email: String): String? {
+        // L'appel réseau bloquant tourne à part : passé le délai, le parent a une réponse même s'il n'est pas fini.
+        // Sans cela, le bouton « Envoi… » pouvait rester bloqué sans explication.
+        val request = scope.async {
             try {
                 link.startLogin(email)
+                null
             } catch (e: RelayException) {
                 Log.w(TAG, "Demande de code impossible (${e.status})")
+                LoginTexts.codeRequestError(e.status)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Seul le type de l'erreur est journalisé et affiché, jamais l'adresse.
+                Log.w(TAG, "Demande de code impossible (${e.javaClass.simpleName})")
+                LoginTexts.unexpectedError(e.javaClass.simpleName)
             }
+        }
+        return withTimeoutOrNull(LOGIN_REQUEST_TIMEOUT_MS) { request.await() } ?: run {
+            Log.w(TAG, "Demande de code sans réponse après ${LOGIN_REQUEST_TIMEOUT_MS / 1000} s")
+            LoginTexts.codeRequestError(0)
         }
     }
 
@@ -284,6 +301,7 @@ class RelayParentRepository(context: Context) : ParentRepository {
 
     private companion object {
         const val TAG = "ParentRepo"
+        const val LOGIN_REQUEST_TIMEOUT_MS = 35_000L
 
         /** Demande pré-écrite liée à une alerte (texte : core:presentation ChatTexts.parentRequest). */
         const val PROMPT_ALERT = "alert"

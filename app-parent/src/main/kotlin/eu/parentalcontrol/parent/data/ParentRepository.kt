@@ -62,8 +62,11 @@ data class ParentState(
 interface ParentRepository {
     val state: StateFlow<ParentState>
 
-    /** Envoie un code de connexion par e-mail (pas de mot de passe). */
-    suspend fun requestLoginCode(email: String)
+    /**
+     * Envoie un code de connexion par e-mail (pas de mot de passe).
+     * Renvoie null si le code est parti, sinon le message d'erreur à afficher au parent.
+     */
+    suspend fun requestLoginCode(email: String): String?
 
     /** true si le code est bon ; le parent est alors connecté. */
     suspend fun verifyLoginCode(email: String, code: String): Boolean
