@@ -81,27 +81,34 @@ fun WelcomeScreen(dropsFrozenAtMs: Long? = null, onStart: () -> Unit) {
 
 /** P02 Adresse e-mail. */
 @Composable
-fun EmailScreen(onBack: () -> Unit, requestCode: suspend (String) -> Unit, onCodeSent: (String) -> Unit) {
+fun EmailScreen(onBack: () -> Unit, requestCode: suspend (String) -> String?, onCodeSent: (String) -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val valid = email.contains('@') && email.substringAfter('@').contains('.')
     AppScreen(actions = {
         PrimaryButton(if (busy) "Envoi…" else "Recevoir le code", enabled = valid && !busy, onClick = {
             busy = true
-            scope.launch { requestCode(email.trim()); busy = false; onCodeSent(email.trim()) }
+            scope.launch {
+                val failure = requestCode(email.trim())
+                busy = false
+                error = failure
+                if (failure == null) onCodeSent(email.trim())
+            }
         })
     }) {
         BackLink(onClick = onBack)
         ScreenTitle("Votre adresse e-mail")
         BodyText("Nous vous envoyons un code. Pas de mot de passe à retenir.")
-        LabeledField("Adresse e-mail", email, { email = it }, "prenom@exemple.fr", KeyboardType.Email)
+        LabeledField("Adresse e-mail", email, { email = it; error = null }, "prenom@exemple.fr", KeyboardType.Email)
+        error?.let { SmallText(it) }
     }
 }
 
 /** P02b Code reçu par e-mail. */
 @Composable
-fun CodeScreen(email: String, onBack: () -> Unit, resend: suspend (String) -> Unit, verify: suspend (String) -> Boolean, onSignedIn: () -> Unit) {
+fun CodeScreen(email: String, onBack: () -> Unit, resend: suspend (String) -> String?, verify: suspend (String) -> Boolean, onSignedIn: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -117,7 +124,7 @@ fun CodeScreen(email: String, onBack: () -> Unit, resend: suspend (String) -> Un
         CodeField(code, { code = it; error = false }, label = "Code reçu par e-mail")
         if (error) SmallText("Ce code ne correspond pas. Vérifiez-le ou demandez-en un nouveau.")
         info?.let { SmallText(it) }
-        TextLink("Renvoyer le code", onClick = { scope.launch { resend(email); info = "Un nouveau code vient d'être envoyé." } })
+        TextLink("Renvoyer le code", onClick = { scope.launch { info = resend(email) ?: "Un nouveau code vient d'être envoyé." } })
     }
 }
 

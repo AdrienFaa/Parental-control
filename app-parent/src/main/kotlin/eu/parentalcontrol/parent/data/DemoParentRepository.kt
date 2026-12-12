@@ -40,7 +40,10 @@ class DemoParentRepository(context: Context) : ParentRepository {
     override val state: StateFlow<ParentState> = _state
     private var nextReply = ChildReply.MAY_VIEW
 
-    override suspend fun requestLoginCode(email: String) = delay(400)
+    override suspend fun requestLoginCode(email: String): String? {
+        delay(400)
+        return null
+    }
 
     override suspend fun verifyLoginCode(email: String, code: String): Boolean {
         delay(300)

@@ -12,6 +12,7 @@ import eu.parentalcontrol.core.model.NotificationMode
 import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertInbox
+import eu.parentalcontrol.core.presentation.LoginTexts
 import eu.parentalcontrol.core.sync.HttpRelayApi
 import eu.parentalcontrol.core.sync.PairingProgress
 import eu.parentalcontrol.core.sync.ParentEvent
@@ -85,13 +86,13 @@ class RelayParentRepository(context: Context) : ParentRepository {
         wakeGate.wake()
     }
 
-    override suspend fun requestLoginCode(email: String) {
-        withContext(Dispatchers.IO) {
-            try {
-                link.startLogin(email)
-            } catch (e: RelayException) {
-                Log.w(TAG, "Demande de code impossible (${e.status})")
-            }
+    override suspend fun requestLoginCode(email: String): String? = withContext(Dispatchers.IO) {
+        try {
+            link.startLogin(email)
+            null
+        } catch (e: RelayException) {
+            Log.w(TAG, "Demande de code impossible (${e.status})")
+            LoginTexts.codeRequestError(e.status)
         }
     }
 

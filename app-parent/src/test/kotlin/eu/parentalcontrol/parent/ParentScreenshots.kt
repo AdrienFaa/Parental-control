@@ -89,8 +89,8 @@ class ParentScreenshots {
     }
 
     @Test fun p01_welcome() = shot("P01_accueil") { WelcomeScreen {} }
-    @Test fun p02_email() = shot("P02_email") { EmailScreen({}, {}, {}) }
-    @Test fun p02b_code() = shot("P02b_code") { CodeScreen("parent@exemple.fr", {}, {}, { true }, {}) }
+    @Test fun p02_email() = shot("P02_email") { EmailScreen({}, { null }, {}) }
+    @Test fun p02b_code() = shot("P02b_code") { CodeScreen("parent@exemple.fr", {}, { null }, { true }, {}) }
     @Test fun p03_addChild() = shot("P03_ajout_enfant") { AddChildScreen(false, {}) { _, _ -> } }
     private val matteoWaiting by lazy { FamilyChild(ChildProfile("matteo", "Matteo", AgeRange.AGE_11_13), pairing = PairingState.Waiting("472918", "pcpair:1:472918:demo", now)) }
     @Test fun p04_pair() = shot("P04_association") { PairScreen(matteoWaiting, {}, {}, {}) }
