@@ -14,6 +14,10 @@ on:
         description: "Inclure le détecteur IA dans l'appli Enfant (~200 Mo au lieu de ~40 Mo)"
         type: boolean
         default: true
+      with_ai_test_app:
+        description: "Ajouter l'icône « Tester l'IA » (développement seulement, jamais pour un testeur)"
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -113,7 +117,19 @@ jobs:
           echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Fabriquer les deux APK
-        run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" --stacktrace
+        run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" \
+            -PaiTestApp=${{ inputs.with_ai_test_app }} --stacktrace
+
+      - name: Vérifier que l'appli Enfant s'ouvre sur le bon écran
+        if: ${{ !inputs.with_ai_test_app }}
+        run: |
+          # Une seule icône : l'appli Enfant (MainActivity), pas l'écran « Tester l'IA ».
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump badging app-child/build/outputs/apk/debug/app-child-debug.apk > badging.txt
+          grep -E "^(package|launchable-activity)" badging.txt
+          [ "$(grep -c '^launchable-activity' badging.txt)" = 1 ] || { echo "::error::Plusieurs icônes dans l'appli Enfant"; exit 1; }
+          grep -q "^launchable-activity: name='eu.parentalcontrol.child.MainActivity'" badging.txt \
+            || { echo "::error::L'icône de l'appli Enfant n'ouvre pas MainActivity"; exit 1; }
 
       - name: Renommer
         run: |
