@@ -16,4 +16,9 @@ class LoginTextsTest {
         assertEquals(sendFailed, LoginTexts.codeRequestError(502))
         assertEquals(sendFailed, LoginTexts.codeRequestError(500))
     }
+
+    @Test fun unexpectedErrorNamesTheType() {
+        assertTrue(LoginTexts.unexpectedError("SSLHandshakeException").contains("SSLHandshakeException"))
+        assertTrue(LoginTexts.unexpectedError("").contains("inconnue"))
+    }
 }

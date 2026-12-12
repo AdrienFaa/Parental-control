@@ -12,4 +12,8 @@ object LoginTexts {
         429 -> "Un code vient d'être envoyé. Patientez une minute avant d'en demander un autre."
         else -> "L'e-mail n'a pas pu être envoyé. Réessayez dans un instant."
     }
+
+    /** Erreur imprévue côté appli : le type d'erreur (jamais l'adresse) aide à la retrouver avec le testeur. */
+    fun unexpectedError(type: String): String =
+        "Le code n'a pas pu être demandé (erreur ${type.ifBlank { "inconnue" }}). Réessayez, ou signalez-le avec ce nom d'erreur."
 }
