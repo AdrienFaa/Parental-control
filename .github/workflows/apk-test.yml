@@ -117,7 +117,8 @@ jobs:
           echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Fabriquer les deux APK
-        run: ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" \
+        run: |
+          ./gradlew :app-parent:assembleDebug :app-child:assembleDebug -PrelayUrl="$RELAY_URL" \
             -PaiTestApp=${{ inputs.with_ai_test_app }} --stacktrace
 
       - name: Vérifier que l'appli Enfant s'ouvre sur le bon écran
