@@ -164,6 +164,8 @@ Principes :
   App Bundle avec le modèle en « asset pack » (Play Asset Delivery) et élagage du vocabulaire.
 - Build debug : appli « Tester l'IA » (`src/debug`) pour essayer une phrase, mesurer la vitesse et
   « Simuler un message WhatsApp reçu » (vraie alerte, utile sur émulateur sans WhatsApp).
+  Son icône est **cachée dans les APK des testeurs** (`-PaiTestApp=false`, workflow « APK de test », vérifié par
+  `aapt2`) : un testeur avait ouvert cet écran au lieu de l'appli Enfant (12/12/2026).
 - Améliorer la détection sans entraînement = enrichir `ml/anchors_fr.tsv`, puis vérifier sur
   `ml/eval/fr_messages_v0.tsv` (ne jamais y copier une phrase d'évaluation).
 

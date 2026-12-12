@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Build debug seulement : écran de test de l'IA (prototype). Absent de la version publiée.
+     Icône cachée dans les APK des testeurs (-PaiTestApp=false, voir build.gradle.kts).
      Tâche à part : sinon l'icône rouvre l'écran d'accueil de l'appli Enfant déjà ouvert. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
@@ -10,7 +11,7 @@
             android:taskAffinity="eu.parentalcontrol.child.debug">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="${aiTestCategory}" />
             </intent-filter>
         </activity>
     </application>
