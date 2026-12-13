@@ -29,11 +29,11 @@ Dans le MVP :
   Le parent désactive chaque appli et chaque navigateur, enfant par enfant ; une appli désactivée n'est pas analysée. Seule la barre d'adresse est lue (`BrowserAddressBar`), une fois la saisie validée (barre sans focus),
   navigation privée comprise ; jamais le contenu des pages. **Pas de filtre ni de blocage** (ni VPN ni DNS).
   `WebSearchExtractor` tire la recherche et le site de l'adresse ; `WebSearchClassifier` repère la pornographie
-  (termes FR/EN + sites, gravité « À surveiller ») et passe la recherche au détecteur des messages pour le reste.
+  (termes FR/EN + sites, toujours signalée) et passe la recherche au détecteur des messages pour le reste.
   Le message déclencheur gardé est « Recherche : … » ou « Site : … », jamais l'adresse complète.
   **Navigateur non surveillé** : `InstalledBrowsersWatcher` liste les applis qui ouvrent des liens http/https
   (`<queries>` dans le manifeste, **jamais QUERY_ALL_PACKAGES**) au démarrage et à chaque ACTION_PACKAGE_ADDED ;
-  chaque navigateur inconnu est signalé une fois (`UnmonitoredBrowsers`, alerte « À surveiller », `Alert.appName`).
+  chaque navigateur inconnu est signalé une fois (`UnmonitoredBrowsers`, `Alert.appName`).
   Clavier personnalisé prévu plus tard en complément.
 - **Appli Enfant** : installation, consentement, explication claire de ce qui est analysé.
 - **Appli Parent** : profil de l'enfant, liste des alertes (type, gravité, appli, heure),
@@ -124,17 +124,22 @@ Principes :
   événements calmés (`CaptureThrottle`) ; ne jamais réanalyser un texte vu (`RecentTextFilter`) ; en arrière-plan, la synchro
   dort jusqu'au signal FCM (PR 10). Compteurs `ActivityStats` (nombres seulement) dans l'écran debug
   « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
-- Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
+- **Plus de niveau affiché, seulement des « alertes »** (Adrien, 13/12/2026) : ni « Grave » ni « À surveiller » à
+  l'écran ; en interne, toute alerte part en `CRITICAL`. Seuil de
+  détection par sujet (`Severity.detectionThreshold`) : mal-être, drogues et alcool dès HIGH, comme avant
+  « Grave » + « À surveiller » ; harcèlement, sexuel, violence, haine CRITICAL seulement ; la pornographie
+  dans les navigateurs et le navigateur non surveillé restent signalés. Plus de réglage
+  « Sensibilité », ni de résumé de 20 h, ni de « Pas de bruit la nuit » : toute alerte est immédiate.
 - Aucun réglage n'est présenté comme « recommandé » (Adrien, 11/12/2026) : tout est coché par défaut, le parent décide.
-- Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
-  `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
+- Aucune gravité visible par le parent (ni pastille, ni « Grave » dans la notification). `LOW`, `MEDIUM` et `HIGH` restent internes
+  au détecteur ; une alerte HIGH venue d'une ancienne appli Enfant est ignorée côté Parent.
 
 ### Écrans et charte (validés par Adrien le 10/12/2026)
 
 - Maquettes : artifact « Maquettes parcours parent et enfant » (numéros P01…P17, C01…C13 repris en commentaire).
 - Très épuré, pas d'aplats de couleur, lignes fines. Gris + turquoise `#11E5D5` (jamais pour du texte),
   encre `#0B2A2A` pour les textes et le bouton principal. **Orange `#FEC000` réservé aux problèmes**
-  (« Grave », protection coupée). « À surveiller » en gris. Couleurs dans `AppColors`.
+  (points des alertes, protection coupée). Couleurs dans `AppColors`.
 - Les écrans ne parlent qu'à `ParentRepository` / `ChildRepository`. Les implémentations `Demo*` simulent le
   réseau ; le transport réel (`core/sync`) se branche derrière sans toucher aux écrans.
 - Installation Enfant (Adrien, 13/12/2026, retour d'un testeur) : explication › accord › **toutes les autorisations sur

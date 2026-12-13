@@ -8,15 +8,11 @@ import kotlin.test.assertTrue
 class MonitoringSettingsTest {
     private fun alert(severity: Severity) = Alert("a", "c", AlertCategory.DRUGS, severity, SourceApp.TIKTOK, Instant.EPOCH, true)
 
-    @Test fun defaultsAcceptWatchAndCritical() {
-        assertTrue(MonitoringSettings().accepts(alert(Severity.HIGH)))
+    @Test
+    fun `seules les alertes Graves sont montrées, plus les anciennes « À surveiller »`() {
+        assertTrue(MonitoringSettings().accepts(alert(Severity.CRITICAL)))
+        assertFalse(MonitoringSettings().accepts(alert(Severity.HIGH)))
         assertFalse(MonitoringSettings().accepts(alert(Severity.MEDIUM)))
-    }
-
-    @Test fun criticalOnly() {
-        val s = MonitoringSettings(sensitivity = Sensitivity.CRITICAL_ONLY)
-        assertFalse(s.accepts(alert(Severity.HIGH)))
-        assertTrue(s.accepts(alert(Severity.CRITICAL)))
     }
 
     @Test fun toggles() {
@@ -28,7 +24,7 @@ class MonitoringSettingsTest {
 
     @Test
     fun `l'alerte navigateur non surveillé ne dépend pas des applis cochées`() {
-        val a = Alert("a", "c", AlertCategory.UNMONITORED_BROWSER, Severity.HIGH, SourceApp.OTHER_BROWSER, Instant.EPOCH, false, appName = "Tor Browser")
+        val a = Alert("a", "c", AlertCategory.UNMONITORED_BROWSER, Severity.CRITICAL, SourceApp.OTHER_BROWSER, Instant.EPOCH, false, appName = "Tor Browser")
         assertTrue(MonitoringSettings(apps = emptySet()).accepts(a))
         assertFalse(MonitoringSettings().withCategory(AlertCategory.UNMONITORED_BROWSER, false).accepts(a))
     }

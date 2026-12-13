@@ -192,7 +192,7 @@ class RelayChildRepository(
         val sent = local.sent.firstOrNull { it.alertId == alertId }
             ?: return "Tes parents aimeraient parler avec toi d'un message. Est-ce qu'ils peuvent le regarder, ou préfères-tu qu'on en parle d'abord ?"
         return ChatTexts.parentRequest(
-            Alert(alertId, "", sent.category, Severity.HIGH, sent.source, sent.at, evidenceAvailable = true, direction = sent.direction),
+            Alert(alertId, "", sent.category, Severity.CRITICAL, sent.source, sent.at, evidenceAvailable = true, direction = sent.direction),
         )
     }
 

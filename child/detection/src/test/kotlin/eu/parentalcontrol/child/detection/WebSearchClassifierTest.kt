@@ -22,7 +22,7 @@ class WebSearchClassifierTest {
         ).forEach { q ->
             val d = classifier.classify(query(q))
             assertEquals(listOf(AlertCategory.SEXUAL_GROOMING), d.map { it.category }.distinct(), q)
-            assertEquals(Severity.HIGH, d.maxOf { it.severity }, q)
+            assertEquals(Severity.CRITICAL, d.maxOf { it.severity }, q)
         }
     }
 

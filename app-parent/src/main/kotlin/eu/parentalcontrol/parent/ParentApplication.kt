@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 
 /** Câblage manuel de l'appli Parent (pas d'injection de dépendances pour l'instant). */
 class ParentApplication : Application() {
@@ -45,13 +44,9 @@ class ParentApplication : Application() {
 
                 val known = before.inbox.alerts.map { it.id }.toSet()
                 val deliveries = state.inbox.alerts.filter { it.id !in known }.mapNotNull { alert ->
-                    state.child(alert.childId)?.let { NotificationPolicy.delivery(alert, it.settings, LocalTime.now()) }
+                    state.child(alert.childId)?.let { NotificationPolicy.delivery(alert, it.settings) }
                 }
-                when {
-                    Delivery.ALERT_NOW in deliveries -> notifier.showUnread(state)
-                    Delivery.SILENT_NOW in deliveries -> notifier.showUnread(state, silent = true)
-                    // EVENING_DIGEST : résumé de 20 h à planifier (WorkManager) avec le transport réel.
-                }
+                if (Delivery.ALERT_NOW in deliveries) notifier.showUnread(state)
 
                 state.chats.values
                     .filter { it.reply != null && before.chats[it.alertId]?.reply == null }
