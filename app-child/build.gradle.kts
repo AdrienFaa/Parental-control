@@ -16,8 +16,8 @@ android {
         applicationId = "eu.parentalcontrol.child"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // ONNX Runtime pèse ~25 à 45 Mo par architecture : on garde les téléphones (arm64, arm 32 bits)
         // et l'émulateur (x86_64).
