@@ -21,4 +21,8 @@ data class MonitoringSettings(
 
     fun withApp(app: SourceApp, enabled: Boolean) =
         copy(apps = if (enabled) apps + app else apps - app)
+
+    /** Active ou coupe plusieurs applis d'un coup (tous les navigateurs, par exemple). */
+    fun withApps(group: Collection<SourceApp>, enabled: Boolean) =
+        copy(apps = if (enabled) apps + group else apps - group.toSet())
 }

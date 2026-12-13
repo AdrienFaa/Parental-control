@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.MonitoringSettings
-import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
 import eu.parentalcontrol.core.presentation.HelpLines
@@ -100,8 +99,8 @@ fun AppsScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (Moni
         ScreenTitle("Applis surveillées")
         BodyText("${Brand.NAME} lit le texte seulement dans les applis activées.")
         Column {
-            SourceApp.monitored.forEachIndexed { i, a ->
-                Box(Modifier.staggered(i, 100)) { ToggleRow(a.labelFr, SettingsTexts.appDescription(a), a in settings.apps) { on -> onChange(settings.withApp(a, on)) } }
+            SettingsTexts.appToggles.forEachIndexed { i, t ->
+                Box(Modifier.staggered(i, 100)) { ToggleRow(t.label, t.description, t.isOn(settings)) { on -> onChange(t.apply(settings, on)) } }
             }
         }
     }

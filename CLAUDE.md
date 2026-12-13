@@ -26,7 +26,8 @@ Dans le MVP :
 - **Sources** : WhatsApp, Instagram, Snapchat, TikTok via l'`AccessibilityService`.
   **Navigateurs** (décision d'Adrien du 10/12/2026, une entrée `SourceApp` par navigateur) : Chrome, Samsung Internet,
   Firefox, Edge, Opera, Brave. **YouTube** : seul le champ de recherche, validé, est lu (`CaptureMode.SEARCH_BOX`).
-  Le parent désactive chaque appli et chaque navigateur, enfant par enfant ; une appli désactivée n'est pas analysée. Seule la barre d'adresse est lue (`BrowserAddressBar`), une fois la saisie validée (barre sans focus),
+  Le parent désactive chaque appli, enfant par enfant ; les navigateurs sont regroupés sur une seule ligne « Navigateurs »
+  (`SettingsTexts.appToggles`, Adrien 13/12/2026) qui les coupe tous ensemble ; une appli désactivée n'est pas analysée. Seule la barre d'adresse est lue (`BrowserAddressBar`), une fois la saisie validée (barre sans focus),
   navigation privée comprise ; jamais le contenu des pages. **Pas de filtre ni de blocage** (ni VPN ni DNS).
   `WebSearchExtractor` tire la recherche et le site de l'adresse ; `WebSearchClassifier` repère la pornographie
   (termes FR/EN + sites, toujours signalée) et passe la recherche au détecteur des messages pour le reste.
