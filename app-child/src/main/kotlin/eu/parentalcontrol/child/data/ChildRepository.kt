@@ -43,7 +43,7 @@ interface ChildRepository {
     /** false si le code est faux ou expiré. */
     suspend fun pairWithCode(code: String): Boolean
 
-    /** Accord ou refus de l'enfant. Les parents sont prévenus dans les deux cas. */
+    /** Accord ou refus de l'enfant. Envoyé aux parents une fois le téléphone associé (l'accord est demandé avant le code). */
     fun recordConsent(given: Boolean)
 
     fun answerChat(alertId: String, reply: ChildReply)

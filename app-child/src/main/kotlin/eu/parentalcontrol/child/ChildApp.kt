@@ -25,6 +25,7 @@ import eu.parentalcontrol.child.detection.OnDeviceDetector
 import eu.parentalcontrol.child.detection.RepeatedFindingFilter
 import eu.parentalcontrol.core.crypto.EvidenceVault
 import eu.parentalcontrol.core.model.Alert
+import eu.parentalcontrol.child.data.ChildPairing
 import eu.parentalcontrol.child.data.ChildServices
 import eu.parentalcontrol.child.data.RelayChildRepository
 import eu.parentalcontrol.core.sync.ChildLink
@@ -146,8 +147,12 @@ class ChildApp : Application(), CaptureSinkProvider {
     val pendingAlerts = mutableListOf<Alert>()
 
     override val captureSink = object : CaptureSink {
-        // Appli désactivée par le parent : le service ne lit même pas l'écran.
-        override fun isWanted(source: SourceApp): Boolean = source in settings().apps
+        // Appli désactivée par le parent, ou téléphone pas encore associé (l'Accessibilité est activée avant
+        // le code des parents) : le service ne lit même pas l'écran.
+        override fun isWanted(source: SourceApp): Boolean {
+            val state = ChildServices.repository(this@ChildApp).state.value
+            return state.pairing == ChildPairing.Paired && source in state.settings.apps
+        }
 
         override fun onTextCaptured(captured: CapturedText) = analysisExecutor.execute {
             // Appli désactivée par le parent pour cet enfant : rien n'est analysé.
