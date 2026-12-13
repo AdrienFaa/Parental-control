@@ -19,6 +19,10 @@ on:
         type: boolean
         default: false
 
+# Jeton GitHub des workflows en lecture seule : aucun workflow n'a à modifier le dépôt.
+permissions:
+  contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest

@@ -6,6 +6,10 @@ name: Créer la clé de signature
 on:
   workflow_dispatch:
 
+# Jeton GitHub des workflows en lecture seule : aucun workflow n'a à modifier le dépôt.
+permissions:
+  contents: read
+
 jobs:
   key:
     runs-on: ubuntu-latest

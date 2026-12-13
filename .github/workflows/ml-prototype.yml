@@ -13,6 +13,10 @@ on:
       - "gradle/libs.versions.toml"
       - ".github/workflows/ml-prototype.yml"
 
+# Jeton GitHub des workflows en lecture seule : aucun workflow n'a à modifier le dépôt.
+permissions:
+  contents: read
+
 jobs:
   prototype:
     runs-on: ubuntu-latest

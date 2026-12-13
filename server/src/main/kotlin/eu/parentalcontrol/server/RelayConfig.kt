@@ -14,6 +14,8 @@ import java.time.Duration
  *   RELAY_FCM_SERVICE_ACCOUNT_B64 (fichier JSON en base64, utilisé sur Scaleway), FCM_SERVICE_ACCOUNT_JSON (contenu)
  *   ou FCM_SERVICE_ACCOUNT_FILE (chemin du fichier). Sans aucun des trois : pas de signal, les applis restent en
  *   « long polling ».
+ * - RELAY_BEHIND_PROXY : `true` derrière Caddy (serveur Scaleway) : la limite d'essais se fait par adresse réelle
+ *   (dernière valeur de X-Forwarded-For). Absent par défaut (en local, l'en-tête serait falsifiable).
  * - RELAY_DEMO_LOGIN : `adresse:code` d'un compte de démonstration (serveur de test, revue Google Play).
  *   Pour cette seule adresse, le code est fixe et aucun e-mail n'est envoyé. Absent par défaut.
  */
@@ -30,6 +32,7 @@ data class RelayConfig(
     val smtp: SmtpConfig? = null,
     val fcmServiceAccountJson: String? = null,
     val demoLogin: DemoLogin? = null,
+    val behindProxy: Boolean = false,
 ) {
     companion object {
         fun fromEnvironment(env: Map<String, String> = System.getenv()) = RelayConfig(
@@ -37,6 +40,7 @@ data class RelayConfig(
             port = env["RELAY_PORT"]?.toIntOrNull() ?: 8080,
             databasePath = env["RELAY_DB"] ?: "data/relay.db",
             demoLogin = DemoLogin.parse(env["RELAY_DEMO_LOGIN"]),
+            behindProxy = env["RELAY_BEHIND_PROXY"]?.trim()?.lowercase() == "true",
             smtp = env["SMTP_HOST"]?.takeIf { it.isNotBlank() }?.let { host ->
                 SmtpConfig(
                     host = host,
