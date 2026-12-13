@@ -168,12 +168,29 @@ fun ParentApp(
                         state, selected, vm.filter, onFilter = { vm.filter = it },
                         onPickChild = { vm.navigate(Route.Children) },
                         onOpen = { vm.navigate(Route.AlertDetail(it.id)) },
+                        onOpenBundle = { vm.navigate(Route.AlertBundle(it.id)) },
                         onOpenProtection = { vm.navigate(Route.Protection(selected.profile.id)) },
                         notificationsOff = notificationsOff,
                         onEnableNotifications = onEnableNotifications,
                     )
                 } else if (active) {
                     LaunchedEffect(Unit) { vm.reset(Route.AddChild) }
+                }
+                is Route.AlertBundle -> {
+                    val first = state.inbox.alerts.firstOrNull { it.id == route.bundleId }
+                    val child = first?.let { state.child(it.childId) }
+                    val bundle = child?.let { state.inbox.bundleOf(route.bundleId, it.settings) }
+                    if (bundle == null || child == null) {
+                        if (active) LaunchedEffect(Unit) { vm.back() }
+                    } else {
+                        AlertBundleScreen(
+                            bundle, child,
+                            isSeen = { state.inbox.isSeen(it) },
+                            onBack = { vm.back() },
+                            onOpen = { vm.navigate(Route.AlertDetail(it.id)) },
+                            onMarkAllSeen = { bundle.alerts.forEach { repo.markSeen(it.id) }; vm.back() },
+                        )
+                    }
                 }
                 is Route.AlertDetail -> {
                     val alert = state.inbox.alerts.firstOrNull { it.id == route.alertId }

@@ -78,6 +78,13 @@ class ParentScreenshots {
         chats = mapOf("a1" to ChatRequest("a1", now, ChildReply.MAY_VIEW, now)),
     )
 
+    // Paquet (13/12) : trois alertes « Détresse possible » en 10 minutes, réunies en une seule.
+    private val bundled = listOf(
+        a("a1b", AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.INSTAGRAM, Duration.ofMinutes(7), Direction.OUTGOING),
+        a("a1c", AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.WHATSAPP, Duration.ofMinutes(2), Direction.OUTGOING),
+    )
+    private val bundleState = state.copy(inbox = AlertInbox(alerts + bundled, setOf("a3", "a4")))
+
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { AppTheme { content() } }
         rule.saveScreenshot(name)
@@ -124,6 +131,20 @@ class ParentScreenshots {
     @Test fun p06b_listLea() = shot("P06b_alertes_lea") { WithTabs(true) { AlertListScreen(state, leaChild, AlertFilter.ALL, {}, {}, {}, {}) } }
     @Test fun p07_empty() = shot("P07_liste_vide") {
         WithTabs(true) { AlertListScreen(state.copy(inbox = AlertInbox(alerts, alerts.map { it.id }.toSet())), theoChild, AlertFilter.UNREAD, {}, {}, {}, {}) }
+    }
+    @Test fun p06c_listBundle() = shot("P06c_alertes_paquet") { WithTabs(true) { AlertListScreen(bundleState, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
+    @Test fun p08c_bundle() = shot("P08c_paquet") {
+        val inbox = bundleState.inbox.markSeen("a1")
+        AlertBundleScreen(inbox.bundleOf("a1", theoChild.settings)!!, theoChild, { inbox.isSeen(it) }, {}, {}, {})
+    }
+    @Test fun p12b_notificationBundle() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val notifier = AlertNotifier(context)
+        val content = AlertNotificationContent.build(
+            bundleState.pairedChildren.map { it.profile to bundleState.inbox.unread(it.profile.id, it.settings) }, now, ZoneId.systemDefault(),
+        )!!
+        render(notifier.shortView(content).apply(context, FrameLayout(context)), "P12d_notification_paquet_courte")
+        render(notifier.expandedView(content).apply(context, FrameLayout(context)), "P12e_notification_paquet_developpee")
     }
     @Test fun p08_detail() = shot("P08_detail_grave") { AlertDetailScreen(alerts[0], theoChild, false, false, { null }, {}, {}, {}) }
     @Test fun p08b_detailWatch() = shot("P08b_detail_surveiller") { AlertDetailScreen(alerts[2], theoChild, true, false, { null }, {}, {}, {}) }

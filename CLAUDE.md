@@ -141,6 +141,10 @@ Principes :
 - Notification parent : courte = nombre + points par enfant, sans nature (écran verrouillé, `publicVersion`) ;
   développée = nature de chaque alerte. Les alertes graves sont toujours immédiates (`NotificationPolicy`).
 - Le message déclencheur affiché au parent n'est jamais gardé dans l'état : il vit le temps de l'affichage.
+- **Paquets d'alertes** (Adrien, 13/12/2026) : les alertes d'un même enfant sur un même sujet dans les 30 min qui
+  suivent la première forment un paquet (`AlertBundles`) : une seule ligne, une seule sonnerie, puis mise à jour
+  sans bruit. Ouvert (P08b), chaque message se lit un par un. Côté enfant, `RepeatedFindingFilter` ignore le même
+  texte sur le même sujet pendant 30 min (empreintes seulement, jamais le texte).
 - Genre de l'enfant inconnu : formulations neutres (« MisterCharles a identifié… », « en parler ensemble »).
 - Captures : `SCREENSHOTS_DIR=/tmp/captures ./gradlew :app-parent:testDebugUnitTest` (Robolectric, sans émulateur).
 - **V2 (appli Parent seulement, 11/12/2026)** : mêmes écrans, animations ajoutées (`app-parent/.../ui/motion/`).
