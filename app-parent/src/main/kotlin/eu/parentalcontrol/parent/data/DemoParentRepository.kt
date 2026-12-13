@@ -157,20 +157,20 @@ class DemoParentRepository(context: Context) : ParentRepository {
             )
         }
         val alerts = profiles.flatMapIndexed { i, p -> demoAlerts(p, first = i == 0, now) }
-        val seen = alerts.filter { Duration.between(it.detectedAt, now) > Duration.ofDays(1) && it.severity == Severity.HIGH }.map { it.id }.toSet()
+        val seen = alerts.filter { Duration.between(it.detectedAt, now) > Duration.ofDays(1) && it.severity == Severity.CRITICAL }.map { it.id }.toSet()
         return ParentState(email = email, children = children, inbox = AlertInbox(alerts, seen))
     }
 
     private fun demoAlerts(child: ChildProfile, first: Boolean, now: Instant): List<Alert> {
         fun a(n: Int, c: AlertCategory, s: Severity, app: SourceApp, ago: Duration, d: Direction) =
             Alert("${child.id}-$n", child.id, c, s, app, now.minus(ago), evidenceAvailable = true, direction = d)
-        if (!first) return listOf(a(1, AlertCategory.HARASSMENT, Severity.HIGH, SourceApp.TIKTOK, Duration.ofHours(20), Direction.INCOMING))
+        if (!first) return listOf(a(1, AlertCategory.HARASSMENT, Severity.CRITICAL, SourceApp.TIKTOK, Duration.ofHours(20), Direction.INCOMING))
         return listOf(
             a(1, AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.WHATSAPP, Duration.ofMinutes(12), Direction.OUTGOING),
             a(2, AlertCategory.SEXUAL_GROOMING, Severity.CRITICAL, SourceApp.SNAPCHAT, Duration.ofHours(15), Direction.INCOMING),
-            a(3, AlertCategory.HARASSMENT, Severity.HIGH, SourceApp.INSTAGRAM, Duration.ofDays(2), Direction.INCOMING),
-            a(4, AlertCategory.VIOLENCE_THREATS, Severity.HIGH, SourceApp.TIKTOK, Duration.ofDays(3), Direction.OUTGOING),
-            a(5, AlertCategory.DRUGS, Severity.HIGH, SourceApp.WHATSAPP, Duration.ofDays(4), Direction.INCOMING),
+            a(3, AlertCategory.HARASSMENT, Severity.CRITICAL, SourceApp.INSTAGRAM, Duration.ofDays(2), Direction.INCOMING),
+            a(4, AlertCategory.VIOLENCE_THREATS, Severity.CRITICAL, SourceApp.TIKTOK, Duration.ofDays(3), Direction.OUTGOING),
+            a(5, AlertCategory.DRUGS, Severity.CRITICAL, SourceApp.WHATSAPP, Duration.ofDays(4), Direction.INCOMING),
         ).let { list -> list.map { if (it.id.endsWith("-5")) it.copy(evidenceAvailable = false) else it } }
     }
 

@@ -8,8 +8,8 @@ import eu.parentalcontrol.core.model.Severity
  *
  * - Pornographie : liste de termes (français et anglais) et de sites, car les recherches sont courtes,
  *   souvent en anglais ou réduites au nom d'un site, et le détecteur IA (comparé à des phrases de messages
- *   en français) les reconnaît mal. Gravité « À surveiller » (HIGH) : c'est fréquent à l'adolescence,
- *   le parent est prévenu sans alarme.
+ *   en français) les reconnaît mal. Gravité « Grave » (CRITICAL) : Adrien a gardé ce suivi quand il a
+ *   retiré le niveau « À surveiller » (13/12/2026).
  * - Autres sujets (suicide, drogues, violence…) : la recherche passe par le même [messageClassifier]
  *   que les messages (« comment se suicider »). Le nom du site n'y passe jamais : trop de faux positifs.
  */
@@ -23,10 +23,10 @@ class WebSearchClassifier(
     fun classify(search: WebSearch): List<Detection> {
         val detections = mutableListOf<Detection>()
         if (search.host != null && isAdultHost(search.host)) {
-            detections += Detection(SEXUAL_GROOMING, Severity.HIGH, "web:adult_site")
+            detections += Detection(SEXUAL_GROOMING, Severity.CRITICAL, "web:adult_site")
         }
         search.query?.let { query ->
-            if (isAdultQuery(query)) detections += Detection(SEXUAL_GROOMING, Severity.HIGH, "web:adult_search")
+            if (isAdultQuery(query)) detections += Detection(SEXUAL_GROOMING, Severity.CRITICAL, "web:adult_search")
             detections += messageClassifier.classify(query)
         }
         return detections

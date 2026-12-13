@@ -3,12 +3,22 @@ package eu.parentalcontrol.core.model
 /**
  * Gravité d'une alerte, de la plus faible à la plus forte (l'ordre des constantes compte).
  *
- * Le parent ne voit que deux niveaux (choix d'Adrien du 10/12/2026) : « Grave » et « À surveiller ».
- * LOW et MEDIUM restent internes : sous le seuil d'alerte par défaut (HIGH), ils ne sont jamais envoyés.
+ * Un seul niveau d'alerte (choix d'Adrien du 13/12/2026, qui retire « À surveiller ») : seules les
+ * détections [CRITICAL] (« Grave ») sont envoyées au parent. LOW, MEDIUM et HIGH restent des niveaux
+ * internes du détecteur, jamais signalés.
  */
 enum class Severity(val labelFr: String) {
     LOW("Faible"),
     MEDIUM("Moyenne"),
-    HIGH("À surveiller"),
+    HIGH("Élevée"),
     CRITICAL("Grave"),
+    ;
+
+    companion object {
+        /**
+         * Gravité à partir de laquelle le parent est alerté. Côté Parent, une alerte « À surveiller » (HIGH)
+         * envoyée par une ancienne appli Enfant est ignorée.
+         */
+        val ALERT_THRESHOLD: Severity = CRITICAL
+    }
 }

@@ -39,6 +39,12 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `ce que l'IA juge seulement « À surveiller » n'est plus signalé`() {
+        val pipeline = DetectionPipeline(TextClassifier { listOf(Detection(AlertCategory.HARASSMENT, Severity.HIGH, "ia")) })
+        assertNull(pipeline.evaluate(captured("t'es vraiment nul, personne ne t'aime")))
+    }
+
+    @Test
     fun `ignore ce qui est sous le seuil`() {
         val pipeline = DetectionPipeline(KeywordClassifier(), minSeverity = Severity.HIGH)
         assertNull(pipeline.evaluate(captured("tu veux un joint ?")))
@@ -52,10 +58,10 @@ class DetectionPipelineTest {
     private fun browser(text: String) = CapturedText(SourceApp.CHROME, text, now)
 
     @Test
-    fun `une recherche pornographique dans un navigateur donne une alerte À surveiller`() {
+    fun `une recherche pornographique dans un navigateur donne une alerte Grave`() {
         val finding = DetectionPipeline(KeywordClassifier()).analyze(browser("https://www.google.com/search?q=free+porn&client=ms-android"))!!
         assertEquals(AlertCategory.SEXUAL_GROOMING, finding.candidate.category)
-        assertEquals(Severity.HIGH, finding.candidate.severity)
+        assertEquals(Severity.CRITICAL, finding.candidate.severity)
         assertEquals(SourceApp.CHROME, finding.candidate.source)
         // Le message déclencheur gardé est la recherche, pas l'adresse complète.
         assertEquals("Recherche : free porn (google.com)", finding.evidence)

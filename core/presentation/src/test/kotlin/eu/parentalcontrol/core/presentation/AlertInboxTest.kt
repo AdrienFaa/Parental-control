@@ -2,7 +2,6 @@ package eu.parentalcontrol.core.presentation
 
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.MonitoringSettings
-import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.model.SourceApp
 import kotlin.test.Test
@@ -29,8 +28,7 @@ class AlertInboxTest {
         assertEquals(2, read.visible(THEO.id, all, AlertFilter.ALL).size)
     }
 
-    @Test fun settingsHideTopicsAppsAndWatchLevel() {
-        assertEquals(listOf("new"), inbox.forChild(THEO.id, all.copy(sensitivity = Sensitivity.CRITICAL_ONLY)).map { it.id })
+    @Test fun settingsHideTopicsAndApps() {
         assertEquals(listOf("new"), inbox.forChild(THEO.id, all.withCategory(AlertCategory.HARASSMENT, false)).map { it.id })
         assertEquals(emptyList(), inbox.forChild(THEO.id, all.withApp(SourceApp.INSTAGRAM, false)).map { it.id })
     }

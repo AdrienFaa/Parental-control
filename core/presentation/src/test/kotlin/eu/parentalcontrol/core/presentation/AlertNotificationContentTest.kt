@@ -22,13 +22,13 @@ class AlertNotificationContentTest {
         assertEquals("3 nouvelles alertes", content.title)
         assertEquals(
             listOf(
-                AlertNotificationContent.Group("Théo", listOf(DotTone.PROBLEM, DotTone.WATCH)),
-                AlertNotificationContent.Group("Léa", listOf(DotTone.WATCH)),
+                AlertNotificationContent.Group("Théo", 2),
+                AlertNotificationContent.Group("Léa", 1),
             ),
             content.groups,
         )
-        // Version développée : la nature, la grave en premier.
-        assertEquals(AlertNotificationContent.Row(DotTone.PROBLEM, "Théo · Détresse possible", "Grave · WhatsApp · il y a 12 min"), content.rows.first())
+        // Version développée : la nature, la plus ancienne en dernier.
+        assertEquals(AlertNotificationContent.Row("Théo · Détresse possible", "Grave · WhatsApp · il y a 12 min"), content.rows.last())
         assertEquals(3, content.rows.size)
     }
 

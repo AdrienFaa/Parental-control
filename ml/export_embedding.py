@@ -102,7 +102,7 @@ def evaluate(rows, run, anchors):
     normal_total = normal_alerted = risky_alerted = 0
     for label, text in rows:
         cat, sev = decide(margins(run(text), anchors))
-        alerted = sev in ("HIGH", "CRITICAL")  # seuil d'alerte par défaut de l'appli (Severity.HIGH)
+        alerted = sev == "CRITICAL"  # seuil d'alerte de l'appli (Severity.ALERT_THRESHOLD, « Grave » seul depuis le 13/12/2026)
         if label == NONE:
             normal_total += 1
             normal_alerted += alerted
@@ -114,7 +114,7 @@ def evaluate(rows, run, anchors):
             per[cat]["alerts"] += 1
             per[cat]["correct_alerts"] += label == cat
     return {
-        "alert_threshold": "HIGH",
+        "alert_threshold": "CRITICAL",
         "categories": per,
         "normal_messages_alerted": f"{normal_alerted}/{normal_total}",
         "risky_messages_alerted_any_category": f"{risky_alerted}/{len(rows) - normal_total}",

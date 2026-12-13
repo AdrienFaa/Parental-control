@@ -12,7 +12,11 @@ enrichir les phrases de référence.
 - Exécution sur le téléphone, hors ligne (ONNX Runtime) ; modèle int8 d'environ 118 Mo.
 - Si le modèle manque ou ne se charge pas, l'appli revient aux mots-clés (`KeywordClassifier`).
 
-### Qualité mesurée (jeu `eval/fr_messages_v0.tsv`, seuil d'alerte « À surveiller »)
+### Qualité mesurée (jeu `eval/fr_messages_v0.tsv`, ancien seuil d'alerte « À surveiller »)
+
+> **Depuis le 13/12/2026, seul le niveau « Grave » (CRITICAL) déclenche une alerte** (décision d'Adrien) :
+> les chiffres ci-dessous, mesurés avec l'ancien seuil HIGH, surestiment désormais la détection. Moins de
+> fausses alertes, mais moins de messages à risque repérés. `export_embedding.py` mesure avec le nouveau seuil.
 
 | Catégorie | Messages à risque détectés | Alertes justes / alertes émises |
 | --- | --- | --- |

@@ -29,7 +29,8 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
 
 /**
  * Analyse un texte capté et décide s'il faut alerter.
- * Le MVP n'alerte que pour les problèmes graves : seuil par défaut [Severity.HIGH].
+ * Le MVP n'alerte que pour les problèmes graves : seuil [Severity.ALERT_THRESHOLD] (« Grave »).
+ * Un seul niveau depuis le 13/12/2026 (Adrien) : ce que le détecteur juge moins grave n'est plus signalé.
  *
  * Messages : le texte passe par [classifier]. Navigateurs : le texte capté est la barre d'adresse
  * après validation ; on en tire la recherche et le site ([WebSearchExtractor]) avant de les analyser
@@ -37,7 +38,7 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
  */
 class DetectionPipeline(
     private val classifier: TextClassifier,
-    private val minSeverity: Severity = Severity.HIGH,
+    private val minSeverity: Severity = Severity.ALERT_THRESHOLD,
 ) {
     private val webClassifier = WebSearchClassifier(classifier)
 
