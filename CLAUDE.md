@@ -124,8 +124,9 @@ Principes :
   événements calmés (`CaptureThrottle`) ; ne jamais réanalyser un texte vu (`RecentTextFilter`) ; en arrière-plan, la synchro
   dort jusqu'au signal FCM (PR 10). Compteurs `ActivityStats` (nombres seulement) dans l'écran debug
   « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
-- **Un seul niveau d'alerte, « Grave »** (Adrien, 13/12/2026) : seuil `Severity.ALERT_THRESHOLD` = `CRITICAL`.
-  Ce que le détecteur classe moins grave (HIGH, ancien « À surveiller ») n'est plus signalé ; la pornographie
+- **Un seul niveau d'alerte, « Grave »** (Adrien, 13/12/2026) : toute alerte part en `CRITICAL`. Seuil de
+  détection par sujet (`Severity.detectionThreshold`) : mal-être (suicide, automutilation) dès HIGH, comme avant
+  « Grave » + « À surveiller » ; autres sujets CRITICAL seulement, le HIGH n'est plus signalé ; la pornographie
   dans les navigateurs et le navigateur non surveillé restent suivis, en « Grave ». Plus de réglage
   « Sensibilité », ni de résumé de 20 h, ni de « Pas de bruit la nuit » : toute alerte est immédiate.
 - Aucun réglage n'est présenté comme « recommandé » (Adrien, 11/12/2026) : tout est coché par défaut, le parent décide.

@@ -23,7 +23,7 @@ import java.time.ZoneId
 /**
  * Notification d'alertes du parent (décision d'Adrien du 10/12/2026) :
  * - version courte, seule visible sur l'écran verrouillé (`publicVersion`) : nombre d'alertes
- *   et une ligne de points orange par enfant (un par alerte, toutes « Grave »), sans aucune nature ;
+ *   et une ligne de points orange par enfant (un par alerte, sans niveau), sans aucune nature ;
  * - version développée, téléphone déverrouillé : la nature de chaque alerte, l'appli et l'heure.
  *
  * Selon la marque du téléphone et les réglages de l'utilisateur, l'écran verrouillé peut masquer
@@ -35,7 +35,7 @@ class AlertNotifier(private val context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Alertes", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alertes graves"
+                description = "Alertes"
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             },
         )

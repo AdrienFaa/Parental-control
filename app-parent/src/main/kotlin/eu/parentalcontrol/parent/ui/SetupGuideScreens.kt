@@ -261,7 +261,7 @@ fun SetupDoneScreen(child: FamilyChild, dropsFrozenAtMs: Long? = null, onDone: (
         Column {
             Box(Modifier.staggered(0, 200)) { InfoRow("Sujets surveillés", SettingsTexts.topics(s)) }
             Box(Modifier.staggered(1, 200)) { InfoRow("Applis surveillées", SettingsTexts.apps(s)) }
-            Box(Modifier.staggered(2, 200)) { InfoRow("Alertes", "Graves, immédiates") }
+            Box(Modifier.staggered(2, 200)) { InfoRow("Alertes", "Immédiates") }
         }
     }
     }

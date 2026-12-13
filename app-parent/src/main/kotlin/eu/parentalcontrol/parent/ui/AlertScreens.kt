@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.core.model.ChildReply
 import eu.parentalcontrol.core.model.Direction
-import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.presentation.AlertFilter
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
@@ -72,9 +71,6 @@ import java.time.Instant
 import java.time.ZoneId
 
 private val zone get() = ZoneId.systemDefault()
-
-@Composable
-fun SeverityPill(severity: Severity) = StatusPill(severity.labelFr, problem = severity >= Severity.CRITICAL)
 
 /** P06 Liste des alertes d'un enfant (P07 si vide). */
 @Composable
@@ -140,7 +136,6 @@ fun AlertListScreen(
                     unread = !state.inbox.isSeen(alert.id),
                     title = AlertTexts.title(alert.category, alert.source),
                     meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
-                    pill = { SeverityPill(alert.severity) },
                     onClick = { onOpen(alert) },
                 )
             }
@@ -167,7 +162,8 @@ private fun AlertRow(
     unread: Boolean,
     title: String,
     meta: String,
-    pill: @Composable () -> Unit,
+    /** Pastille « À régler » des lignes système ; aucune pour une alerte (plus de niveau affiché, Adrien 13/12/2026). */
+    pill: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
     drops: Boolean = true,
     dropsFrozenAtMs: Long? = null,
@@ -179,7 +175,7 @@ private fun AlertRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = if (unread) AppType.RowStrong else AppType.Row)
                 SmallText(meta)
-                pill()
+                pill?.invoke()
             }
             Text("›", style = AppType.Row)
         }
@@ -222,7 +218,6 @@ fun AlertDetailScreen(
         if (seen) SecondaryButton("Retour aux alertes", onBack) else SecondaryButton("Marquer comme vue", onMarkSeen)
     }) {
         BackLink("Alertes", onBack)
-        Box(Modifier.entrance(100)) { SeverityPill(alert.severity) }
         Text(AlertTexts.headline(alert, name), style = AppType.Headline, modifier = Modifier.entrance(160))
         SmallText("${AlertTexts.origin(alert)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}", modifier = Modifier.entrance(220))
         BodyText(AlertTexts.summary(alert, name), modifier = Modifier.entrance(280), strong = true)

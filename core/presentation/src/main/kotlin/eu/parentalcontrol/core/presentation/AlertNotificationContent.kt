@@ -8,7 +8,7 @@ import java.time.ZoneId
 /**
  * Contenu de la notification d'alertes du parent (décision d'Adrien du 10/12/2026) :
  * - courte (écran verrouillé) : le nombre d'alertes et une ligne de points orange par enfant
- *   (un point par alerte, toutes « Grave »), AUCUNE nature ;
+ *   (un point par alerte, sans niveau de gravité), AUCUNE nature ;
  * - développée (téléphone déverrouillé) : une ligne par alerte avec sa nature, l'appli et l'heure.
  */
 data class AlertNotificationContent(
@@ -39,7 +39,7 @@ data class AlertNotificationContent(
                 .map { (child, alert) ->
                     Row(
                         nature = "${child.firstName} · ${AlertTexts.nature(alert.category, alert.source)}",
-                        meta = "${alert.severity.labelFr} · ${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
+                        meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
                     )
                 }
             return AlertNotificationContent(title, groups, rows)

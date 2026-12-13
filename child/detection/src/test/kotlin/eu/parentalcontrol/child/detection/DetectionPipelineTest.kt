@@ -45,8 +45,16 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `mal-être : ce que l'IA jugeait « À surveiller » reste signalé, en Grave`() {
+        val pipeline = DetectionPipeline(TextClassifier { listOf(Detection(AlertCategory.SUICIDE_SELF_HARM, Severity.HIGH, "ia")) })
+        val candidate = pipeline.evaluate(captured("je sers à rien, personne me regretterait"))!!
+        assertEquals(AlertCategory.SUICIDE_SELF_HARM, candidate.category)
+        assertEquals(Severity.CRITICAL, candidate.severity)
+    }
+
+    @Test
     fun `ignore ce qui est sous le seuil`() {
-        val pipeline = DetectionPipeline(KeywordClassifier(), minSeverity = Severity.HIGH)
+        val pipeline = DetectionPipeline(KeywordClassifier())
         assertNull(pipeline.evaluate(captured("tu veux un joint ?")))
     }
 

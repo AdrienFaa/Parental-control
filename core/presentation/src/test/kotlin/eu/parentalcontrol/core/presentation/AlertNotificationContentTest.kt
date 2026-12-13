@@ -28,7 +28,7 @@ class AlertNotificationContentTest {
             content.groups,
         )
         // Version développée : la nature, la plus ancienne en dernier.
-        assertEquals(AlertNotificationContent.Row("Théo · Détresse possible", "Grave · WhatsApp · il y a 12 min"), content.rows.last())
+        assertEquals(AlertNotificationContent.Row("Théo · Détresse possible", "WhatsApp · il y a 12 min"), content.rows.last())
         assertEquals(3, content.rows.size)
     }
 
