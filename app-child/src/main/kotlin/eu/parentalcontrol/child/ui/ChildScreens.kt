@@ -74,7 +74,7 @@ fun PairScreen(pair: suspend (String) -> Boolean) {
         // TODO(appairage) : lecture du QR code avec la caméra, branchée par le chantier « Serveur et appairage ».
         SecondaryButton("Scanner le QR code", { scanInfo = true })
     }) {
-        Eyebrow("${Brand.NAME} Enfant")
+        Eyebrow("Dernière étape")
         ScreenTitle("Associe ce téléphone à celui de tes parents.", large = true)
         BodyText("Saisis le code à 6 chiffres affiché sur leur téléphone, ou scanne le QR code.")
         CodeField(code, { code = it; error = false }, label = "Code à 6 chiffres")
@@ -94,28 +94,24 @@ fun VerifyScreen(fingerprint: String) {
     }
 }
 
-/** (C02) Accueil après l'association. */
+/**
+ * (C02 + C03) Ce que l'appli voit, et ce qu'elle ne voit pas.
+ * [intro] : premier écran de l'appli, avant l'accord et avant l'association (accueil et explication réunis).
+ * Avant l'association, les réglages sont ceux par défaut (tout coché) : l'enfant voit le maximum possible.
+ */
 @Composable
-fun WelcomeScreen(onNext: () -> Unit) {
-    AppScreen(topPadding = 72.dp, actions = { PrimaryButton("Voir ce que fait l'appli", onNext) }) {
-        Eyebrow("${Brand.NAME} Enfant")
-        ScreenTitle("Tes parents veulent pouvoir t'aider si ça ne va pas.", large = true)
-        BodyText("On t'explique tout avant de commencer. Tu choisis ensuite.", strong = true)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dot(AppColors.Accent)
-            SmallText("Association réussie.")
-        }
-    }
-}
-
-/** (C03) Ce que l'appli voit, et ce qu'elle ne voit pas. */
-@Composable
-fun WhatItSeesScreen(state: ChildState, buttonLabel: String, onBack: (() -> Unit)?, onNext: () -> Unit) {
+fun WhatItSeesScreen(state: ChildState, buttonLabel: String, onBack: (() -> Unit)?, intro: Boolean = false, onNext: () -> Unit) {
     val apps = SettingsTexts.messagingAppList(state.settings.apps)
     val topics = AlertCategory.entries.filter { it.fromText && it in state.settings.categories }.joinToString(", ") { AlertTexts.topicLabel(it).lowercase() }
-    AppScreen(actions = { PrimaryButton(buttonLabel, onNext) }) {
+    AppScreen(topPadding = if (intro) 72.dp else 32.dp, actions = { PrimaryButton(buttonLabel, onNext) }) {
         onBack?.let { BackLink(onClick = it) }
-        ScreenTitle("Ce que l'appli voit, et ce qu'elle ne voit pas")
+        if (intro) {
+            Eyebrow("${Brand.NAME} Enfant")
+            ScreenTitle("Tes parents veulent pouvoir t'aider si ça ne va pas.", large = true)
+            BodyText("Voici ce que l'appli voit, et ce qu'elle ne voit pas. Tu choisis ensuite.", strong = true)
+        } else {
+            ScreenTitle("Ce que l'appli voit, et ce qu'elle ne voit pas")
+        }
         SectionHeader("Elle lit")
         BodyText("Les textes des messages dans $apps, ceux que tu écris et ceux que tu reçois.", strong = true)
         SettingsTexts.searchAppList(state.settings.apps)?.let { searchApps ->
@@ -131,6 +127,7 @@ fun WhatItSeesScreen(state: ChildState, buttonLabel: String, onBack: (() -> Unit
         BodyText("Elle ne montre pas le reste de tes conversations.", strong = true)
         SectionHeader("Tes parents reçoivent")
         BodyText("Une alerte : le sujet, l'appli et l'heure. Ils peuvent choisir de lire le message concerné. Tu le vois dans ton appli.", strong = true)
+        if (intro) SmallText("Tes parents pourront retirer des applis ou des sujets de cette liste, jamais en ajouter d'autres.")
     }
 }
 
@@ -144,7 +141,7 @@ fun ConsentScreen(onBack: () -> Unit, onAccept: () -> Unit, onRefuse: () -> Unit
     }) {
         BackLink("Relire", onBack)
         ScreenTitle("C'est à toi de décider.")
-        BodyText("Si tu refuses, l'appli ne s'active pas et tes parents en sont prévenus.")
+        BodyText("Si tu refuses, rien n'est activé.")
         Row(
             Modifier
                 .fillMaxWidth()
@@ -167,21 +164,63 @@ fun ConsentScreen(onBack: () -> Unit, onAccept: () -> Unit, onRefuse: () -> Unit
 fun RefusedScreen(onBackToChoice: () -> Unit) {
     AppScreen(topPadding = 72.dp, actions = { SecondaryButton("Revenir à mon choix", onBackToChoice) }) {
         ScreenTitle("Pas de souci, rien n'est activé.")
-        BodyText("Tes parents sont prévenus. Tu peux revenir ici quand tu veux.", strong = true)
+        BodyText("Tu peux revenir sur ton choix quand tu veux.", strong = true)
     }
 }
 
-/** (C06) Explication avant le réglage Accessibilité d'Android. */
+/**
+ * (C06) Les autorisations, toutes sur un seul écran, juste après l'accord et avant l'association
+ * (retour d'un testeur, 13/12 : plus aucune demande ne doit arriver après le code des parents).
+ * Notifications : une fenêtre d'Android. Accessibilité : aucune fenêtre possible, Android impose ses Réglages.
+ */
 @Composable
-fun AccessibilityScreen(onOpenSettings: () -> Unit) {
-    AppScreen(topPadding = 72.dp, actions = { PrimaryButton("Ouvrir les réglages Android", onOpenSettings) }) {
-        Eyebrow("Dernière étape")
-        ScreenTitle("Android va te demander une autorisation.")
-        BodyText(
-            "Il s'agit du réglage « Accessibilité ». Android affiche un message d'avertissement : c'est normal, il est le même " +
-                "pour toutes les applis. Il permet à ${Brand.NAME} de lire le texte à l'écran, seulement dans WhatsApp, Instagram, Snapchat, TikTok, la recherche de YouTube et la barre d'adresse de ton navigateur.",
+fun PermissionsScreen(notificationsGranted: Boolean, showRestrictedHelp: Boolean, onContinue: () -> Unit) {
+    // Notifications pas encore accordées : le bouton ouvre d'abord la fenêtre d'Android, puis enchaîne sur l'Accessibilité.
+    val label = if (notificationsGranted) "Ouvrir l'Accessibilité" else "Continuer"
+    AppScreen(topPadding = 72.dp, actions = { PrimaryButton(label, onContinue) }) {
+        Eyebrow("Encore 2 réglages")
+        ScreenTitle("Deux autorisations, et c'est fini.")
+        PermissionRow(
+            number = 1,
+            done = notificationsGranted,
+            title = "Notifications",
+            body = if (notificationsGranted) "Pour recevoir les messages de tes parents. C'est fait."
+            else "Pour recevoir les messages de tes parents. Android te le demande dans une petite fenêtre.",
         )
-        SmallText("Dans la liste, choisis « Protection des messages », active-la, puis reviens ici. Si tu désactives ce réglage plus tard, tes parents en seront informés.")
+        PermissionRow(
+            number = 2,
+            done = false,
+            title = "Accessibilité",
+            body = "Android l'ouvre dans ses Réglages, c'est obligatoire pour toutes les applis. Là-bas :\n" +
+                "1. Touche « Protection des messages »\n2. Active l'interrupteur\n3. Touche « Autoriser »\n" +
+                "Android affiche un avertissement : il est le même pour toutes les applis. ${Brand.NAME} ne lit le texte que dans " +
+                "WhatsApp, Instagram, Snapchat, TikTok, la recherche de YouTube et la barre d'adresse de ton navigateur.",
+        )
+        SmallText("Ensuite, il ne restera que le code de tes parents. Si tu désactives ce réglage plus tard, tes parents en seront informés.")
+        if (showRestrictedHelp) {
+            SmallText(
+                "Si « Protection des messages » est grisé : Paramètres › Applis › ${Brand.NAME} Enfant › menu ⋮ en haut à droite › " +
+                    "« Autoriser les paramètres restreints », puis recommence.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(number: Int, done: Boolean, title: String, body: String) {
+    ThinDivider()
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.size(24.dp).border(1.5.dp, if (done) AppColors.Accent else AppColors.Line, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) Image(StrokeIcons.Check, null, colorFilter = ColorFilter.tint(AppColors.Ink), modifier = Modifier.size(18.dp))
+            else Text("$number", style = AppType.Row)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = AppType.RowStrong)
+            SmallText(body)
+        }
     }
 }
 

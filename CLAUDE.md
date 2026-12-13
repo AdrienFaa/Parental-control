@@ -137,6 +137,10 @@ Principes :
   (« Grave », protection coupée). « À surveiller » en gris. Couleurs dans `AppColors`.
 - Les écrans ne parlent qu'à `ParentRepository` / `ChildRepository`. Les implémentations `Demo*` simulent le
   réseau ; le transport réel (`core/sync`) se branche derrière sans toucher aux écrans.
+- Installation Enfant (Adrien, 13/12/2026, retour d'un testeur) : explication › accord › **toutes les autorisations sur
+  un seul écran** (notifications puis Accessibilité, retour automatique dans l'appli) › code des parents › vérification.
+  Plus aucune demande après l'association (`baseScreen`). L'accord reste avant l'Accessibilité (Google Play).
+  Avant l'association, le service ne lit rien (`CaptureSink.isWanted`).
 - Chat : demande pré-écrite (`ChatTexts`), deux réponses seulement (`ChildReply`), pas de champ libre.
 - Notification parent : courte = nombre + points par enfant, sans nature (écran verrouillé, `publicVersion`) ;
   développée = nature de chaque alerte. Les alertes graves sont toujours immédiates (`NotificationPolicy`).

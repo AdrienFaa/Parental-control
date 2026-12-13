@@ -23,17 +23,21 @@ sealed interface ChildRoute {
     data object Chat : ChildRoute
 }
 
-/** Écran principal, déduit de l'état (appairage, accord, réglage Accessibilité). */
-enum class BaseScreen { END, PAIR, VERIFY, WELCOME, REFUSED, ACCESS, OFF, HOME }
+/**
+ * Écran principal, déduit de l'état. Ordre (décision d'Adrien du 13/12/2026, retour d'un testeur) :
+ * explication › accord › autorisations › code des parents › vérification. Tout est demandé au début :
+ * plus aucune autorisation après l'association. L'accord reste avant l'Accessibilité (règle Google Play).
+ */
+enum class BaseScreen { END, WELCOME, REFUSED, PERMISSIONS, PAIR, VERIFY, OFF, HOME }
 
 fun baseScreen(state: ChildState, protectionEnabled: Boolean, wasEverEnabled: Boolean, dismissedOff: Boolean): BaseScreen = when {
     state.ended -> BaseScreen.END
-    state.pairing == ChildPairing.NotPaired -> BaseScreen.PAIR
-    state.pairing is ChildPairing.Verifying -> BaseScreen.VERIFY
     state.consent == Consent.UNKNOWN -> BaseScreen.WELCOME
     state.consent == Consent.REFUSED -> BaseScreen.REFUSED
+    !protectionEnabled && !wasEverEnabled -> BaseScreen.PERMISSIONS
+    state.pairing == ChildPairing.NotPaired -> BaseScreen.PAIR
+    state.pairing is ChildPairing.Verifying -> BaseScreen.VERIFY
     protectionEnabled -> BaseScreen.HOME
-    !wasEverEnabled -> BaseScreen.ACCESS
     dismissedOff -> BaseScreen.HOME
     else -> BaseScreen.OFF
 }
@@ -50,6 +54,10 @@ fun ChildRoot(
     nav: ChildNavViewModel,
     protectionEnabled: Boolean,
     wasEverEnabled: Boolean,
+    notificationsGranted: Boolean,
+    showRestrictedHelp: Boolean,
+    /** Demande les notifications (fenêtre d'Android) si besoin, puis ouvre le réglage Accessibilité. */
+    requestPermissions: () -> Unit,
     openAccessibilitySettings: () -> Unit,
     call: (String) -> Unit,
     onExit: () -> Unit,
@@ -85,9 +93,9 @@ fun ChildRoot(
             BaseScreen.END -> EndScreen(onHelp = { open(ChildRoute.Help) }, onRestart = repo::reset)
             BaseScreen.PAIR -> PairScreen(repo::pairWithCode)
             BaseScreen.VERIFY -> VerifyScreen((state.pairing as ChildPairing.Verifying).fingerprint)
-            BaseScreen.WELCOME -> WelcomeScreen { open(ChildRoute.WhatItSees) }
+            BaseScreen.WELCOME -> WhatItSeesScreen(state, buttonLabel = "Continuer", onBack = null, intro = true) { open(ChildRoute.Consent) }
             BaseScreen.REFUSED -> RefusedScreen { open(ChildRoute.Consent) }
-            BaseScreen.ACCESS -> AccessibilityScreen(openAccessibilitySettings)
+            BaseScreen.PERMISSIONS -> PermissionsScreen(notificationsGranted, showRestrictedHelp, requestPermissions)
             BaseScreen.OFF -> ProtectionOffScreen(onReactivate = openAccessibilitySettings, onLater = { nav.dismissedOff = true })
             BaseScreen.HOME -> HomeScreen(state, open)
         }
