@@ -16,12 +16,18 @@ android {
         applicationId = "eu.parentalcontrol.child"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // ONNX Runtime pèse ~25 à 45 Mo par architecture : on garde les téléphones (arm64, arm 32 bits)
         // et l'émulateur (x86_64).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // Icône « Tester l'IA » (build debug seulement, src/debug) : visible pour le développement, cachée
+        // dans les APK envoyés aux testeurs (-PaiTestApp=false, workflow « APK de test »), sinon ils ouvrent
+        // l'écran de test au lieu de l'appli Enfant et ne trouvent pas où saisir le code du parent.
+        val aiTestApp = providers.gradleProperty("aiTestApp").getOrElse("true").toBoolean()
+        manifestPlaceholders["aiTestCategory"] =
+            if (aiTestApp) "android.intent.category.LAUNCHER" else "android.intent.category.DEFAULT"
     }
 
     // Clé de signature fixe des APK de test (secrets GitHub, voir docs/signature-apk.md) : sans elle, Android
