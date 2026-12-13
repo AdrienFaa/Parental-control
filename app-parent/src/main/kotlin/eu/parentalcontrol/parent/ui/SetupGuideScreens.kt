@@ -37,7 +37,6 @@ import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.MonitoringSettings
 import eu.parentalcontrol.core.model.NotificationMode
 import eu.parentalcontrol.core.model.Sensitivity
-import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
 import eu.parentalcontrol.core.presentation.SettingsTexts
@@ -233,9 +232,9 @@ fun SettingsGuideScreen(
                 ScreenTitle("Applis et navigateurs à suivre")
                 BodyText("Activez les applis et les navigateurs que vous souhaitez suivre.")
                 Column {
-                    SourceApp.monitored.forEachIndexed { i, a ->
+                    SettingsTexts.appToggles.forEachIndexed { i, t ->
                         Box(Modifier.staggered(i, 100)) {
-                            ToggleRow(a.labelFr, SettingsTexts.appDescription(a), a in s.apps) { on -> onChange(s.withApp(a, on)) }
+                            ToggleRow(t.label, t.description, t.isOn(s)) { on -> onChange(t.apply(s, on)) }
                         }
                     }
                 }
