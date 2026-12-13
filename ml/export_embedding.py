@@ -102,8 +102,8 @@ def evaluate(rows, run, anchors):
     normal_total = normal_alerted = risky_alerted = 0
     for label, text in rows:
         cat, sev = decide(margins(run(text), anchors))
-        # Seuil de l'appli (Severity.detectionThreshold, 13/12/2026) : « Grave » seul, sauf mal-être dès HIGH.
-        alerted = sev == "CRITICAL" or (sev == "HIGH" and cat == "SUICIDE_SELF_HARM")
+        # Seuil de l'appli (Severity.detectionThreshold, 13/12/2026) : CRITICAL, ou HIGH pour mal-être, drogues, alcool.
+        alerted = sev == "CRITICAL" or (sev == "HIGH" and cat in ("SUICIDE_SELF_HARM", "DRUGS", "ALCOHOL"))
         if label == NONE:
             normal_total += 1
             normal_alerted += alerted
@@ -115,7 +115,7 @@ def evaluate(rows, run, anchors):
             per[cat]["alerts"] += 1
             per[cat]["correct_alerts"] += label == cat
     return {
-        "alert_threshold": "CRITICAL (SUICIDE_SELF_HARM : HIGH)",
+        "alert_threshold": "CRITICAL (HIGH pour SUICIDE_SELF_HARM, DRUGS, ALCOHOL)",
         "categories": per,
         "normal_messages_alerted": f"{normal_alerted}/{normal_total}",
         "risky_messages_alerted_any_category": f"{risky_alerted}/{len(rows) - normal_total}",

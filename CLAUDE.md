@@ -126,8 +126,8 @@ Principes :
   « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
 - **Plus de niveau affiché, seulement des « alertes »** (Adrien, 13/12/2026) : ni « Grave » ni « À surveiller » à
   l'écran ; en interne, toute alerte part en `CRITICAL`. Seuil de
-  détection par sujet (`Severity.detectionThreshold`) : mal-être (suicide, automutilation) dès HIGH, comme avant
-  « Grave » + « À surveiller » ; autres sujets CRITICAL seulement, le HIGH n'est plus signalé ; la pornographie
+  détection par sujet (`Severity.detectionThreshold`) : mal-être, drogues et alcool dès HIGH, comme avant
+  « Grave » + « À surveiller » ; harcèlement, sexuel, violence, haine CRITICAL seulement ; la pornographie
   dans les navigateurs et le navigateur non surveillé restent signalés. Plus de réglage
   « Sensibilité », ni de résumé de 20 h, ni de « Pas de bruit la nuit » : toute alerte est immédiate.
 - Aucun réglage n'est présenté comme « recommandé » (Adrien, 11/12/2026) : tout est coché par défaut, le parent décide.

@@ -21,13 +21,15 @@ enum class Severity(val labelFr: String) {
          */
         val ALERT_THRESHOLD: Severity = CRITICAL
 
+        /** Sujets signalés dès HIGH (ancien « Grave » + « À surveiller »), décision d'Adrien du 13/12/2026. */
+        val FROM_HIGH: Set<AlertCategory> = setOf(AlertCategory.SUICIDE_SELF_HARM, AlertCategory.DRUGS, AlertCategory.ALCOHOL)
+
         /**
-         * Gravité interne à partir de laquelle le détecteur alerte, pour un sujet. Mal-être (suicide,
-         * automutilation) : dès HIGH, ce qui était « Grave » ou « À surveiller » avant le 13/12/2026 (Adrien :
-         * « pour mal-être il faut que ça prenne tout ») ; l'alerte part quand même en « Grave ».
-         * Autres sujets : CRITICAL seulement.
+         * Gravité interne à partir de laquelle le détecteur alerte, pour un sujet. Mal-être, drogues, alcool :
+         * dès HIGH (ce qui était « Grave » ou « À surveiller » avant le 13/12/2026). Harcèlement, sexuel,
+         * violence, haine : CRITICAL seulement. L'alerte part toujours en CRITICAL.
          */
         fun detectionThreshold(category: AlertCategory): Severity =
-            if (category == AlertCategory.SUICIDE_SELF_HARM) HIGH else ALERT_THRESHOLD
+            if (category in FROM_HIGH) HIGH else ALERT_THRESHOLD
     }
 }

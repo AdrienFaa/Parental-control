@@ -31,7 +31,7 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
  * Analyse un texte capté et décide s'il faut alerter.
  * Le MVP n'alerte que pour les problèmes graves. Un seul niveau depuis le 13/12/2026 (Adrien) : toute alerte
  * sort en « Grave » ([Severity.CRITICAL]). Seuil de détection par sujet ([Severity.detectionThreshold]) :
- * dès HIGH pour le mal-être, CRITICAL pour le reste.
+ * dès HIGH pour le mal-être, les drogues et l'alcool, CRITICAL pour le reste.
  *
  * Messages : le texte passe par [classifier]. Navigateurs : le texte capté est la barre d'adresse
  * après validation ; on en tire la recherche et le site ([WebSearchExtractor]) avant de les analyser

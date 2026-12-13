@@ -53,6 +53,27 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `drogues et alcool, l'ancien « À surveiller » est signalé`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        assertEquals(AlertCategory.DRUGS, pipeline.evaluate(captured("hier j'ai pris de la coke"))!!.category)
+        assertEquals(AlertCategory.ALCOHOL, pipeline.evaluate(captured("elle a fini en coma éthylique"))!!.category)
+        assertNull(pipeline.evaluate(captured("tout le monde te déteste")), "harcèlement : seul l'ancien Grave")
+    }
+
+    @Test
+    fun `parler d'une drogue ou de l'alcool sans situation vécue ne déclenche pas les mots-clés`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        listOf(
+            "la cocaïne c'est vraiment dangereux, on l'a vu en SVT",
+            "exposé sur l'ecstasy pour lundi",
+            "t'as vu le reportage sur le coma éthylique ?",
+            "on a cours de SVT sur les drogues demain",
+            "une bière à la soirée de samedi ?",
+            "le film parle d'un dealer à Marseille",
+        ).forEach { assertNull(pipeline.evaluate(captured(it)), it) }
+    }
+
+    @Test
     fun `ignore ce qui est sous le seuil`() {
         val pipeline = DetectionPipeline(KeywordClassifier())
         assertNull(pipeline.evaluate(captured("tu veux un joint ?")))
