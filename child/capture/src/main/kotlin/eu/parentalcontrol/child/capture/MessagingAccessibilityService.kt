@@ -95,7 +95,10 @@ class MessagingAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Textes visibles de la fenêtre. Les parties cachées (hors écran) ne sont pas parcourues ; lecture plafonnée. */
+    /**
+     * Textes visibles de la fenêtre. Les parties cachées (hors écran) et les champs de mot de passe ne sont pas
+     * parcourus ; lecture plafonnée.
+     */
     private fun collectTexts(root: AccessibilityNodeInfo): List<String> {
         val texts = mutableListOf<String>()
         val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
@@ -104,6 +107,9 @@ class MessagingAccessibilityService : AccessibilityService() {
             val node = stack.removeLast()
             visited++
             if (!node.isVisibleToUser) continue
+            // Champ de mot de passe : jamais lu. Android masque déjà son contenu aux services d'accessibilité,
+            // mais une appli mal faite pourrait l'exposer : on ne s'y fie pas.
+            if (node.isPassword) continue
             node.text?.toString()?.trim()?.takeIf { it.length >= MIN_LENGTH }?.let(texts::add)
             for (i in 0 until node.childCount) node.getChild(i)?.let(stack::add)
         }

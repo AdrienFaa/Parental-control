@@ -23,7 +23,7 @@ fun main() {
     val service = RelayService(store, config, mailer, push)
 
     val server = embeddedServer(CIO, host = config.host, port = config.port) {
-        relayModule(service)
+        relayModule(service, behindProxy = config.behindProxy)
         // Effacement automatique : paquets de plus de 30 jours, codes et invitations périmés.
         launch {
             while (true) {
