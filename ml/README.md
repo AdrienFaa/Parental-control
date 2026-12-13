@@ -17,6 +17,9 @@ enrichir les phrases de référence.
 > **Depuis le 13/12/2026, seul le niveau « Grave » (CRITICAL) déclenche une alerte** (décision d'Adrien) :
 > les chiffres ci-dessous, mesurés avec l'ancien seuil HIGH, surestiment désormais la détection. Moins de
 > fausses alertes, mais moins de messages à risque repérés. `export_embedding.py` mesure avec le nouveau seuil.
+> Mesure CI du 13/12 (IA seule, sans les mots-clés) au seuil « Grave » : 38 messages à risque sur 120 repérés
+> (76 avant), 2 messages normaux sur 65 alertés (6 avant) ; suicide 3/20 (11 avant), harcèlement 8/20,
+> sexuel 9/20, violence 5/20, drogues 1/15, haine 7/20, alcool 1/5.
 
 | Catégorie | Messages à risque détectés | Alertes justes / alertes émises |
 | --- | --- | --- |
