@@ -28,6 +28,8 @@ android {
         val aiTestApp = providers.gradleProperty("aiTestApp").getOrElse("true").toBoolean()
         manifestPlaceholders["aiTestCategory"] =
             if (aiTestApp) "android.intent.category.LAUNCHER" else "android.intent.category.DEFAULT"
+        // Sans icône, l'écran de test n'a pas à être ouvert par une autre appli du téléphone.
+        manifestPlaceholders["aiTestExported"] = aiTestApp.toString()
     }
 
     // Clé de signature fixe des APK de test (secrets GitHub, voir docs/signature-apk.md) : sans elle, Android

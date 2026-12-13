@@ -8,8 +8,6 @@ import eu.parentalcontrol.core.model.ChatRequest
 import eu.parentalcontrol.core.model.ChildProfile
 import eu.parentalcontrol.core.model.ChildReply
 import eu.parentalcontrol.core.model.MonitoringSettings
-import eu.parentalcontrol.core.model.NotificationMode
-import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertInbox
 import eu.parentalcontrol.core.sync.HttpRelayApi
@@ -333,9 +331,6 @@ internal data class LocalData(
                     .put("deviceId", c.deviceId).put("pairedAt", c.pairedAt?.epochSecond).put("refused", c.refused)
                     .put("categories", JSONArray(AlertCategory.encodeSettings(c.settings.categories)))
                     .put("apps", JSONArray(c.settings.apps.map { it.name }))
-                    .put("sensitivity", c.settings.sensitivity.name)
-                    .put("notificationMode", c.settings.notificationMode.name)
-                    .put("quietNights", c.settings.quietNights)
                     .put("replyNotifications", c.settings.childReplyNotifications)
                     .put("protectionActive", c.protectionActive)
                     .put("protectionChangedAt", c.protectionChangedAt?.epochSecond)
@@ -372,9 +367,6 @@ internal data class LocalData(
                             settings = MonitoringSettings(
                                 categories = AlertCategory.decodeSettings(c.optJSONArray("categories").strings()),
                                 apps = SourceApp.parseNames(c.optJSONArray("apps").strings()),
-                                sensitivity = Sensitivity.valueOf(c.optString("sensitivity", Sensitivity.CRITICAL_AND_WATCH.name)),
-                                notificationMode = NotificationMode.valueOf(c.optString("notificationMode", NotificationMode.IMMEDIATE.name)),
-                                quietNights = c.optBoolean("quietNights", true),
                                 childReplyNotifications = c.optBoolean("replyNotifications", true),
                             ),
                             protectionActive = c.optBoolean("protectionActive"),

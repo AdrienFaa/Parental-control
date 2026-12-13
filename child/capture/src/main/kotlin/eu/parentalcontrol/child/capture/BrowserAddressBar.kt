@@ -33,6 +33,7 @@ internal object BrowserAddressBar {
 
     fun submittedText(root: AccessibilityNodeInfo, packageName: String): String? {
         val node = find(root, packageName) ?: return null
+        if (node.isPassword) return null // jamais un mot de passe, même si le repli s'est trompé de champ
         if (node.isFocused) return null // saisie en cours
         if (node.isShowingHintText) return null // barre vide : « Rechercher ou saisir une URL »
         return node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
@@ -47,7 +48,7 @@ internal object BrowserAddressBar {
         while (stack.isNotEmpty()) {
             val (node, depth) = stack.removeLast()
             val id = node.viewIdResourceName?.substringAfter(":id/")?.lowercase()
-            if (id != null && node.text != null && FALLBACK_ID_HINTS.any { id.contains(it) }) return node
+            if (id != null && node.text != null && !node.isPassword && FALLBACK_ID_HINTS.any { id.contains(it) }) return node
             if (node.className?.toString() == "android.webkit.WebView") continue // jamais dans la page
             if (depth < MAX_FALLBACK_DEPTH) for (i in 0 until node.childCount) node.getChild(i)?.let { stack.add(it to depth + 1) }
         }

@@ -80,17 +80,20 @@ object AlertBundles {
         return bundle.alerts.filter { it.id != alert.id }.all { it.severity < alert.severity }
     }
 
+    /** Annonce des alertes d'une synchro : sonnerie, ou mise à jour sans bruit de la notification. */
+    enum class Announce { RING, SILENT_UPDATE }
+
     /**
      * Comment annoncer les alertes arrivées à une synchro : le téléphone ne sonne que si une alerte
-     * ouvre un nouveau paquet ou en augmente la gravité ; une alerte qui s'ajoute à un paquet met la notification à jour sans bruit.
+     * ouvre un nouveau paquet ou en augmente la gravité ; une alerte qui s'ajoute à un paquet met la
+     * notification à jour sans bruit.
      *
      * [fresh] : les nouvelles alertes et leur [Delivery] ([NotificationPolicy]) ; [all] : toutes les alertes
-     * connues, nouvelles comprises. Renvoie [Delivery.ALERT_NOW], [Delivery.SILENT_NOW] ou null.
+     * connues, nouvelles comprises. null s'il n'y a rien à montrer.
      */
-    fun announce(fresh: List<Pair<Alert, Delivery>>, all: List<Alert>): Delivery? {
-        val now = fresh.filter { it.second == Delivery.ALERT_NOW || it.second == Delivery.SILENT_NOW }
-        if (now.isEmpty()) return null
-        val ringing = now.any { (alert, delivery) -> delivery == Delivery.ALERT_NOW && (opensBundle(alert, all) || raisesSeverity(alert, all)) }
-        return if (ringing) Delivery.ALERT_NOW else Delivery.SILENT_NOW
+    fun announce(fresh: List<Pair<Alert, Delivery>>, all: List<Alert>): Announce? {
+        val shown = fresh.filter { it.second == Delivery.ALERT_NOW }.map { it.first }
+        if (shown.isEmpty()) return null
+        return if (shown.any { opensBundle(it, all) || raisesSeverity(it, all) }) Announce.RING else Announce.SILENT_UPDATE
     }
 }

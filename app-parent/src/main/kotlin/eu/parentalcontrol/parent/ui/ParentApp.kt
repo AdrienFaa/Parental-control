@@ -233,7 +233,6 @@ fun ParentApp(
                 Route.Settings -> selected?.let { SettingsScreen(it, onPickChild = { vm.navigate(Route.Children) }, open = vm::navigate) }
                 Route.Topics -> selected?.let { c -> TopicsScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
                 Route.Apps -> selected?.let { c -> AppsScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
-                Route.Sensitivity -> selected?.let { c -> SensitivityScreen(c.settings, { vm.back() }) { repo.updateSettings(c.profile.id, it) } }
                 Route.Notifications -> selected?.let { c ->
                     NotificationSettingsScreen(c, { vm.back() }, { repo.updateSettings(c.profile.id, it) }, onPreviewNotification)
                 }

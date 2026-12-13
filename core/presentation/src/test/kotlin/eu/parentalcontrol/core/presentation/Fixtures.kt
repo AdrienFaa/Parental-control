@@ -22,7 +22,7 @@ internal fun alert(
     id: String,
     child: String = THEO.id,
     category: AlertCategory = AlertCategory.HARASSMENT,
-    severity: Severity = Severity.HIGH,
+    severity: Severity = Severity.CRITICAL,
     source: SourceApp = SourceApp.INSTAGRAM,
     at: Instant = NOW.minusSeconds(600),
     direction: Direction = Direction.UNKNOWN,

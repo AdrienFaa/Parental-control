@@ -114,7 +114,7 @@ class ChildApp : Application(), CaptureSinkProvider {
                     id = UUID.randomUUID().toString(),
                     childId = LOCAL_CHILD_ID,
                     category = AlertCategory.UNMONITORED_BROWSER,
-                    severity = Severity.HIGH,
+                    severity = Severity.CRITICAL,
                     source = SourceApp.OTHER_BROWSER,
                     detectedAt = Instant.now(),
                     evidenceAvailable = false,

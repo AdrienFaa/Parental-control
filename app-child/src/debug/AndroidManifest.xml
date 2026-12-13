@@ -6,7 +6,7 @@
     <application>
         <activity
             android:name=".debug.ModelBenchmarkActivity"
-            android:exported="true"
+            android:exported="${aiTestExported}"
             android:label="Tester l'IA"
             android:taskAffinity="eu.parentalcontrol.child.debug">
             <intent-filter>

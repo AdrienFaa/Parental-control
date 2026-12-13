@@ -35,8 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.MonitoringSettings
-import eu.parentalcontrol.core.model.NotificationMode
-import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.model.SourceApp
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
@@ -196,7 +194,7 @@ private fun CheckRow(step: SetupStep) {
 }
 
 /** Nombre d'étapes du guide de réglage (P18). « Lecture du message » (P18c) attend son réglage dans le modèle. */
-const val SETTINGS_GUIDE_STEPS = 4
+const val SETTINGS_GUIDE_STEPS = 2
 
 /**
  * P18 Guide de réglage à la première association : les mêmes réglages que dans Réglages, un par écran,
@@ -229,7 +227,7 @@ fun SettingsGuideScreen(
                     }
                 }
             }
-            2 -> {
+            else -> {
                 ScreenTitle("Applis et navigateurs à suivre")
                 BodyText("Activez les applis et les navigateurs que vous souhaitez suivre.")
                 Column {
@@ -239,27 +237,6 @@ fun SettingsGuideScreen(
                         }
                     }
                 }
-            }
-            3 -> {
-                ScreenTitle("Quand êtes-vous prévenu ?")
-                BodyText("Choisissez à partir de quelle gravité.")
-                RadioOption("Graves et à surveiller", "Vous êtes prévenu pour tous les sujets activés.", s.sensitivity == Sensitivity.CRITICAL_AND_WATCH) {
-                    onChange(s.copy(sensitivity = Sensitivity.CRITICAL_AND_WATCH))
-                }
-                RadioOption("Graves seulement", "Moins d'alertes : seulement les situations les plus graves.", s.sensitivity == Sensitivity.CRITICAL_ONLY) {
-                    onChange(s.copy(sensitivity = Sensitivity.CRITICAL_ONLY))
-                }
-            }
-            else -> {
-                ScreenTitle("Comment recevoir les alertes ?")
-                BodyText("Les alertes graves sont toujours immédiates.")
-                RadioOption("Immédiate", "Une notification dès qu'une alerte à surveiller est repérée.", s.notificationMode == NotificationMode.IMMEDIATE) {
-                    onChange(s.copy(notificationMode = NotificationMode.IMMEDIATE))
-                }
-                RadioOption("Résumé à 20 h", "Les alertes à surveiller sont regroupées chaque soir.", s.notificationMode == NotificationMode.EVENING_DIGEST) {
-                    onChange(s.copy(notificationMode = NotificationMode.EVENING_DIGEST))
-                }
-                ToggleRow("Pas de bruit la nuit", "De 22 h à 7 h, sauf alerte grave", s.quietNights) { onChange(s.copy(quietNights = it)) }
             }
         }
         if (step == 1) SmallText("$name voit la liste des sujets et des applis suivis dans son appli. Vous pourrez tout modifier dans Réglages.")
@@ -284,8 +261,7 @@ fun SetupDoneScreen(child: FamilyChild, dropsFrozenAtMs: Long? = null, onDone: (
         Column {
             Box(Modifier.staggered(0, 200)) { InfoRow("Sujets surveillés", SettingsTexts.topics(s)) }
             Box(Modifier.staggered(1, 200)) { InfoRow("Applis surveillées", SettingsTexts.apps(s)) }
-            Box(Modifier.staggered(2, 200)) { InfoRow("Sensibilité", SettingsTexts.sensitivity(s)) }
-            Box(Modifier.staggered(3, 200)) { InfoRow("Notifications", SettingsTexts.notifications(s)) }
+            Box(Modifier.staggered(2, 200)) { InfoRow("Alertes", "Immédiates") }
         }
     }
     }

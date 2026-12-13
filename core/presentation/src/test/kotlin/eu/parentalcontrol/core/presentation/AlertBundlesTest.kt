@@ -49,7 +49,7 @@ class AlertBundlesTest {
     }
 
     @Test fun bundleSeverityIsTheHighest() {
-        val b = AlertBundles.group(listOf(alert("a", at = min(10)), alert("b", severity = Severity.CRITICAL, at = min(5)), alert("c", at = min(1)))).single()
+        val b = AlertBundles.group(listOf(alert("a", severity = Severity.HIGH, at = min(10)), alert("b", severity = Severity.CRITICAL, at = min(5)), alert("c", severity = Severity.HIGH, at = min(1)))).single()
         assertEquals(Severity.CRITICAL, b.severity)
         assertEquals("b", b.representative.id)
     }
@@ -85,32 +85,32 @@ class AlertBundlesTest {
             NOW, PARIS,
         )!!
         assertEquals("3 nouvelles alertes", content.title)
-        assertEquals(listOf(AlertNotificationContent.Group("Théo", listOf(DotTone.PROBLEM))), content.groups)
+        assertEquals(listOf(AlertNotificationContent.Group("Théo", 1)), content.groups)
         assertEquals(
-            listOf(AlertNotificationContent.Row(DotTone.PROBLEM, "Théo · Détresse possible", "Grave · 3 alertes · il y a 3 min")),
+            listOf(AlertNotificationContent.Row("Théo · Détresse possible", "3 alertes · il y a 3 min")),
             content.rows,
         )
     }
 
     @Test fun firstAlertOfABundleRingsThenUpdatesSilently() {
         val first = alert("1", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = min(10))
-        assertEquals(Delivery.ALERT_NOW, AlertBundles.announce(listOf(first to Delivery.ALERT_NOW), listOf(first)))
+        assertEquals(AlertBundles.Announce.RING, AlertBundles.announce(listOf(first to Delivery.ALERT_NOW), listOf(first)))
         val second = alert("2", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = NOW)
-        assertEquals(Delivery.SILENT_NOW, AlertBundles.announce(listOf(second to Delivery.ALERT_NOW), listOf(first, second)))
+        assertEquals(AlertBundles.Announce.SILENT_UPDATE, AlertBundles.announce(listOf(second to Delivery.ALERT_NOW), listOf(first, second)))
         // Un autre sujet ouvre un nouveau paquet : ça sonne.
         val other = alert("3", severity = Severity.CRITICAL, category = AlertCategory.VIOLENCE_THREATS, at = NOW)
-        assertEquals(Delivery.ALERT_NOW, AlertBundles.announce(listOf(other to Delivery.ALERT_NOW), listOf(first, second, other)))
+        assertEquals(AlertBundles.Announce.RING, AlertBundles.announce(listOf(other to Delivery.ALERT_NOW), listOf(first, second, other)))
     }
 
     @Test fun afterThirtyMinutesItRingsAgain() {
         val first = alert("1", at = min(31))
         val later = alert("2", at = NOW)
-        assertEquals(Delivery.ALERT_NOW, AlertBundles.announce(listOf(later to Delivery.ALERT_NOW), listOf(first, later)))
+        assertEquals(AlertBundles.Announce.RING, AlertBundles.announce(listOf(later to Delivery.ALERT_NOW), listOf(first, later)))
     }
 
     @Test fun silentOrNothing() {
         val a = alert("1")
-        assertEquals(Delivery.SILENT_NOW, AlertBundles.announce(listOf(a to Delivery.SILENT_NOW), listOf(a)))
+        assertEquals(AlertBundles.Announce.RING, AlertBundles.announce(listOf(a to Delivery.ALERT_NOW), listOf(a)))
         assertNull(AlertBundles.announce(listOf(a to Delivery.NONE), listOf(a)))
         assertNull(AlertBundles.announce(emptyList(), listOf(a)))
     }
@@ -129,9 +129,9 @@ class AlertBundlesTest {
     @Test fun graveAfterLessSevereSameTopicStillRings() {
         val watch = alert("w", severity = Severity.HIGH, category = AlertCategory.SUICIDE_SELF_HARM, at = min(10))
         val grave = alert("g", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = NOW)
-        assertEquals(Delivery.ALERT_NOW, AlertBundles.announce(listOf(grave to Delivery.ALERT_NOW), listOf(watch, grave)))
+        assertEquals(AlertBundles.Announce.RING, AlertBundles.announce(listOf(grave to Delivery.ALERT_NOW), listOf(watch, grave)))
         // Une 2e alerte grave du même paquet reste silencieuse.
         val grave2 = alert("g2", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = NOW.plusSeconds(60))
-        assertEquals(Delivery.SILENT_NOW, AlertBundles.announce(listOf(grave2 to Delivery.ALERT_NOW), listOf(watch, grave, grave2)))
+        assertEquals(AlertBundles.Announce.SILENT_UPDATE, AlertBundles.announce(listOf(grave2 to Delivery.ALERT_NOW), listOf(watch, grave, grave2)))
     }
 }

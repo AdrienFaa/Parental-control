@@ -22,7 +22,6 @@ sealed interface Route {
     data object Settings : Route // P13
     data object Topics : Route // P13a
     data object Apps : Route // P13b
-    data object Sensitivity : Route // P13c
     data object Notifications : Route // P13d
     data object ChildCard : Route // P14
     data object Help : Route // P15

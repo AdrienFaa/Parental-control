@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.core.model.ChildReply
 import eu.parentalcontrol.core.model.Direction
-import eu.parentalcontrol.core.model.Severity
 import eu.parentalcontrol.core.presentation.AlertBundle
 import eu.parentalcontrol.core.presentation.AlertFilter
 import eu.parentalcontrol.core.presentation.AlertTexts
@@ -73,9 +72,6 @@ import java.time.Instant
 import java.time.ZoneId
 
 private val zone get() = ZoneId.systemDefault()
-
-@Composable
-fun SeverityPill(severity: Severity) = StatusPill(severity.labelFr, problem = severity >= Severity.CRITICAL)
 
 /** P06 Liste des alertes d'un enfant (P07 si vide). */
 @Composable
@@ -146,7 +142,6 @@ fun AlertListScreen(
                     title = AlertTexts.title(alert.category, alert.source),
                     meta = if (bundle.size == 1) "${alert.source.labelFr} · $when_"
                     else "${AlertTexts.count(bundle.size)} · ${bundle.sources.joinToString(", ") { it.labelFr }} · $when_",
-                    pill = { SeverityPill(bundle.severity) },
                     onClick = { if (bundle.size == 1) onOpen(alert) else onOpenBundle(bundle) },
                 )
             }
@@ -173,7 +168,8 @@ private fun AlertRow(
     unread: Boolean,
     title: String,
     meta: String,
-    pill: @Composable () -> Unit,
+    /** Pastille « À régler » des lignes système ; aucune pour une alerte (plus de niveau affiché, Adrien 13/12/2026). */
+    pill: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
     drops: Boolean = true,
     dropsFrozenAtMs: Long? = null,
@@ -185,7 +181,7 @@ private fun AlertRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = if (unread) AppType.RowStrong else AppType.Row)
                 SmallText(meta)
-                pill()
+                pill?.invoke()
             }
             Text("›", style = AppType.Row)
         }
@@ -214,7 +210,6 @@ fun AlertBundleScreen(
         if (allSeen) SecondaryButton("Retour aux alertes", onBack) else SecondaryButton("Tout marquer comme vu", onMarkAllSeen)
     }) {
         BackLink("Alertes", onBack)
-        Box(Modifier.entrance(100)) { SeverityPill(bundle.severity) }
         Text(AlertTexts.headline(alert, name), style = AppType.Headline, modifier = Modifier.entrance(160))
         SmallText(
             "${AlertTexts.bundleContents(bundle)} · ${bundle.sources.joinToString(", ") { it.labelFr }} · " +
@@ -240,7 +235,6 @@ fun AlertBundleScreen(
                     unread = !isSeen(item.id),
                     title = AlertTexts.bundleItem(item, i + 1),
                     meta = "${item.source.labelFr} · ${RelativeTime.format(item.detectedAt, now, zone)}",
-                    pill = {},
                     onClick = { onOpen(item) },
                     drops = false,
                 )
@@ -284,7 +278,6 @@ fun AlertDetailScreen(
         if (seen) SecondaryButton("Retour aux alertes", onBack) else SecondaryButton("Marquer comme vue", onMarkSeen)
     }) {
         BackLink("Alertes", onBack)
-        Box(Modifier.entrance(100)) { SeverityPill(alert.severity) }
         Text(AlertTexts.headline(alert, name), style = AppType.Headline, modifier = Modifier.entrance(160))
         SmallText("${AlertTexts.origin(alert)} · ${RelativeTime.format(alert.detectedAt, Instant.now(), zone)}", modifier = Modifier.entrance(220))
         BodyText(AlertTexts.summary(alert, name), modifier = Modifier.entrance(280), strong = true)

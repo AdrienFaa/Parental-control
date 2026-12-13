@@ -64,8 +64,8 @@ class MotionScreenshots {
         eu.parentalcontrol.core.model.Alert(id, "m", c, s, app, now.minus(java.time.Duration.ofMinutes(minutes)), true, eu.parentalcontrol.core.model.Direction.INCOMING)
     private val alerts = listOf(
         alert("a1", eu.parentalcontrol.core.model.AlertCategory.SUICIDE_SELF_HARM, eu.parentalcontrol.core.model.Severity.CRITICAL, eu.parentalcontrol.core.model.SourceApp.WHATSAPP, 12),
-        alert("a2", eu.parentalcontrol.core.model.AlertCategory.HARASSMENT, eu.parentalcontrol.core.model.Severity.HIGH, eu.parentalcontrol.core.model.SourceApp.INSTAGRAM, 60 * 17),
-        alert("a3", eu.parentalcontrol.core.model.AlertCategory.VIOLENCE_THREATS, eu.parentalcontrol.core.model.Severity.HIGH, eu.parentalcontrol.core.model.SourceApp.TIKTOK, 60 * 50),
+        alert("a2", eu.parentalcontrol.core.model.AlertCategory.HARASSMENT, eu.parentalcontrol.core.model.Severity.CRITICAL, eu.parentalcontrol.core.model.SourceApp.INSTAGRAM, 60 * 17),
+        alert("a3", eu.parentalcontrol.core.model.AlertCategory.VIOLENCE_THREATS, eu.parentalcontrol.core.model.Severity.CRITICAL, eu.parentalcontrol.core.model.SourceApp.TIKTOK, 60 * 50),
     )
 
     /** Liste : cascade et gouttes des points non lus ; à 4 s filtre « À lire » ; à 7 s tout est lu → « Rien à lire ». */
