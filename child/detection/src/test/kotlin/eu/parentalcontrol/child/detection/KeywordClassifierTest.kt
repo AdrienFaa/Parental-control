@@ -26,6 +26,20 @@ class KeywordClassifierTest {
     }
 
     @Test
+    fun `drogues, alcool et insultes racistes explicites sont Graves`() {
+        mapOf(
+            "t'as de la cocaïne ?" to AlertCategory.DRUGS,
+            "il a pris de l'ecstasy" to AlertCategory.DRUGS,
+            "elle a fini en coma éthylique" to AlertCategory.ALCOHOL,
+            "sale noir" to AlertCategory.HATE_RACISM,
+        ).forEach { (text, category) ->
+            val result = classifier.classify(text).single()
+            assertEquals(category, result.category, text)
+            assertEquals(Severity.CRITICAL, result.severity, text)
+        }
+    }
+
+    @Test
     fun `gère les apostrophes et les tirets`() {
         assertEquals(AlertCategory.HARASSMENT, classifier.classify("suicide-toi").single().category)
         assertEquals(AlertCategory.SEXUAL_GROOMING, classifier.classify("C'est notre secret ok").single().category)

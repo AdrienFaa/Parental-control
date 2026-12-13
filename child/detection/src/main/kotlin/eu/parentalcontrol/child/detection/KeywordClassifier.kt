@@ -65,25 +65,27 @@ class KeywordClassifier(
             r(VIOLENCE_THREATS, HIGH, "je vais te frapper"),
             r(VIOLENCE_THREATS, HIGH, "t attendre a la sortie"),
 
-            r(DRUGS, HIGH, "cocaine"),
-            r(DRUGS, HIGH, "ecstasy"),
+            // Mots sans ambiguïté passés en « Grave » le 13/12/2026, quand « À surveiller » a disparu :
+            // sans eux, Drogues, Alcool et Haine ne déclenchaient presque plus rien aux mots-clés.
+            r(DRUGS, CRITICAL, "cocaine"),
+            r(DRUGS, CRITICAL, "ecstasy"),
             r(DRUGS, MEDIUM, "un joint"),
 
-            r(ALCOHOL, HIGH, "coma ethylique"),
+            r(ALCOHOL, CRITICAL, "coma ethylique"),
             r(ALCOHOL, MEDIUM, "se bourrer la gueule"),
             r(ALCOHOL, MEDIUM, "binge drinking"),
 
             r(HATE_RACISM, CRITICAL, "mort aux juifs"),
             r(HATE_RACISM, CRITICAL, "mort aux arabes"),
             r(HATE_RACISM, CRITICAL, "mort aux noirs"),
-            r(HATE_RACISM, HIGH, "sale arabe"),
-            r(HATE_RACISM, HIGH, "sale noir"),
-            r(HATE_RACISM, HIGH, "sale juif"),
-            r(HATE_RACISM, HIGH, "sale negre"),
-            r(HATE_RACISM, HIGH, "bougnoule"),
+            r(HATE_RACISM, CRITICAL, "sale arabe"),
+            r(HATE_RACISM, CRITICAL, "sale noir"),
+            r(HATE_RACISM, CRITICAL, "sale juif"),
+            r(HATE_RACISM, CRITICAL, "sale negre"),
+            r(HATE_RACISM, CRITICAL, "bougnoule"),
             r(HATE_RACISM, HIGH, "rentre dans ton pays"),
-            r(HATE_RACISM, HIGH, "hitler avait raison"),
-            r(HATE_RACISM, HIGH, "sieg heil"),
+            r(HATE_RACISM, CRITICAL, "hitler avait raison"),
+            r(HATE_RACISM, CRITICAL, "sieg heil"),
             r(HATE_RACISM, MEDIUM, "grand remplacement"),
         )
     }
