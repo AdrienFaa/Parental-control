@@ -63,6 +63,10 @@ android {
     // Configuration Firebase (notifications Google seulement), commune aux deux applis : firebase/google-services.json.
     // Fichier absent = pas de notifications Google, l'appli attend ses messages en direct.
     sourceSets.getByName("main").assets.directories.add(rootProject.file("firebase").path)
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -83,9 +87,19 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Test sur appareil/émulateur du prototype IA (workflow « Prototype IA »).
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.junit)
+}
+
+// Les captures d'écran (Robolectric, lourdes) ne tournent que sur demande : SCREENSHOTS_DIR=… ./gradlew :app-child:testDebugUnitTest
+val screenshotsDir: String? = providers.environmentVariable("SCREENSHOTS_DIR").orNull
+tasks.withType<Test>().configureEach {
+    if (screenshotsDir == null) exclude("**/*Screenshots*")
 }
