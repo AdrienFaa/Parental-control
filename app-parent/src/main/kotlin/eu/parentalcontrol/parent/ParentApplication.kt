@@ -1,6 +1,7 @@
 package eu.parentalcontrol.parent
 
 import android.app.Application
+import eu.parentalcontrol.core.presentation.AlertBundles
 import eu.parentalcontrol.core.presentation.Delivery
 import eu.parentalcontrol.core.presentation.NotificationPolicy
 import eu.parentalcontrol.core.sync.android.PushSupport
@@ -43,10 +44,15 @@ class ParentApplication : Application() {
                 if (before == null) return@collect // pas de notification pour ce qui existait au lancement
 
                 val known = before.inbox.alerts.map { it.id }.toSet()
-                val deliveries = state.inbox.alerts.filter { it.id !in known }.mapNotNull { alert ->
-                    state.child(alert.childId)?.let { NotificationPolicy.delivery(alert, it.settings) }
+                val fresh = state.inbox.alerts.filter { it.id !in known }.mapNotNull { alert ->
+                    state.child(alert.childId)?.let { alert to NotificationPolicy.delivery(alert, it.settings) }
                 }
-                if (Delivery.ALERT_NOW in deliveries) notifier.showUnread(state)
+                // Paquets (13/12) : une seule sonnerie par sujet et par enfant en 30 min, puis mise à jour sans bruit.
+                when (AlertBundles.announce(fresh, state.inbox.alerts)) {
+                    AlertBundles.Announce.RING -> notifier.showUnread(state)
+                    AlertBundles.Announce.SILENT_UPDATE -> notifier.showUnread(state, silent = true)
+                    null -> Unit
+                }
 
                 state.chats.values
                     .filter { it.reply != null && before.chats[it.alertId]?.reply == null }

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.core.model.ChildReply
 import eu.parentalcontrol.core.model.Direction
+import eu.parentalcontrol.core.presentation.AlertBundle
 import eu.parentalcontrol.core.presentation.AlertFilter
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
@@ -85,10 +86,12 @@ fun AlertListScreen(
     notificationsOff: Boolean = false,
     onEnableNotifications: () -> Unit = {},
     dropsFrozenAtMs: Long? = null,
+    onOpenBundle: (AlertBundle) -> Unit = {},
 ) {
     val now = Instant.now()
-    val visible = state.inbox.visible(child.profile.id, child.settings, filter)
-    val unread = state.inbox.unread(child.profile.id, child.settings).size
+    // Paquets (13/12) : les alertes d'un même sujet en 30 min ne font qu'une ligne.
+    val visible = state.inbox.visibleBundles(child.profile.id, child.settings, filter)
+    val unread = state.inbox.unreadBundles(child.profile.id, child.settings).size
     AppScreen {
         Row(
             Modifier
@@ -128,15 +131,18 @@ fun AlertListScreen(
                     onClick = onOpenProtection,
                 )
             }
-            visible.forEachIndexed { i, alert ->
+            visible.forEachIndexed { i, bundle ->
+                val alert = bundle.representative
+                val when_ = RelativeTime.format(bundle.latest.detectedAt, now, zone)
                 AlertRow(
                     index = i + 2,
                     drops = filter == AlertFilter.ALL,
                     dropsFrozenAtMs = dropsFrozenAtMs,
-                    unread = !state.inbox.isSeen(alert.id),
+                    unread = !state.inbox.isSeen(bundle),
                     title = AlertTexts.title(alert.category, alert.source),
-                    meta = "${alert.source.labelFr} · ${RelativeTime.format(alert.detectedAt, now, zone)}",
-                    onClick = { onOpen(alert) },
+                    meta = if (bundle.size == 1) "${alert.source.labelFr} · $when_"
+                    else "${AlertTexts.count(bundle.size)} · ${bundle.sources.joinToString(", ") { it.labelFr }} · $when_",
+                    onClick = { if (bundle.size == 1) onOpen(alert) else onOpenBundle(bundle) },
                 )
             }
         }
@@ -180,6 +186,60 @@ private fun AlertRow(
             Text("›", style = AppType.Row)
         }
         ThinDivider()
+    }
+}
+
+/**
+ * P08b Paquet d'alertes (13/12/2026) : plusieurs alertes du même sujet en 30 minutes, réunies en une seule.
+ * Chaque message s'ouvre à part (P08) : le parent choisit lequel lire, et l'enfant est informé de chaque lecture.
+ */
+@Composable
+fun AlertBundleScreen(
+    bundle: AlertBundle,
+    child: FamilyChild,
+    isSeen: (String) -> Boolean,
+    onBack: () -> Unit,
+    onOpen: (Alert) -> Unit,
+    onMarkAllSeen: () -> Unit,
+) {
+    val name = child.profile.firstName
+    val now = Instant.now()
+    val alert = bundle.representative
+    val allSeen = bundle.alerts.all { isSeen(it.id) }
+    AppScreen(actions = {
+        if (allSeen) SecondaryButton("Retour aux alertes", onBack) else SecondaryButton("Tout marquer comme vu", onMarkAllSeen)
+    }) {
+        BackLink("Alertes", onBack)
+        Text(AlertTexts.headline(alert, name), style = AppType.Headline, modifier = Modifier.entrance(160))
+        SmallText(
+            "${AlertTexts.bundleContents(bundle)} · ${bundle.sources.joinToString(", ") { it.labelFr }} · " +
+                RelativeTime.format(bundle.latest.detectedAt, now, zone),
+            modifier = Modifier.entrance(220),
+        )
+        BodyText(AlertTexts.summary(alert, name), modifier = Modifier.entrance(280), strong = true)
+        AlertTexts.helpLine(alert.category)?.let {
+            OutlinedBox(Modifier.entrance(340).sweepTopLine(500)) {
+                SmallText(it.label)
+                DigitRoll(it.number, AppType.BigNumber)
+                SmallText(it.note)
+            }
+        }
+        if (alert.category.fromText) {
+            SmallText("Ouvrez chaque message pour le lire, si vous le souhaitez. $name verra dans son appli chaque message que vous consultez.", modifier = Modifier.entrance(400))
+        }
+        Column {
+            // Du plus ancien au plus récent : l'ordre dans lequel les messages sont arrivés.
+            bundle.alerts.reversed().forEachIndexed { i, item ->
+                AlertRow(
+                    index = i + 4,
+                    unread = !isSeen(item.id),
+                    title = AlertTexts.bundleItem(item, i + 1),
+                    meta = "${item.source.labelFr} · ${RelativeTime.format(item.detectedAt, now, zone)}",
+                    onClick = { onOpen(item) },
+                    drops = false,
+                )
+            }
+        }
     }
 }
 

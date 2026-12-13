@@ -43,8 +43,11 @@ class AlertNotifier(private val context: Context) {
         manager.deleteNotificationChannel(CHANNEL_QUIET_REMOVED)
     }
 
-    /** Affiche (ou met à jour) la notification avec les alertes non lues de tous les enfants. */
-    fun showUnread(state: ParentState) {
+    /**
+     * Affiche (ou met à jour) la notification avec les alertes non lues de tous les enfants.
+     * [silent] : alerte ajoutée à un paquet déjà annoncé (13/12/2026), la notification change sans son ni vibration.
+     */
+    fun showUnread(state: ParentState, silent: Boolean = false) {
         val unread = state.pairedChildren.map { it.profile to state.inbox.unread(it.profile.id, it.settings) }
         val content = AlertNotificationContent.build(unread, Instant.now(), ZoneId.systemDefault())
         val nm = NotificationManagerCompat.from(context)
@@ -85,6 +88,7 @@ class AlertNotifier(private val context: Context) {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
+            .setSilent(silent)
             .build()
         nm.notify(NOTIFICATION_ID, notification)
     }

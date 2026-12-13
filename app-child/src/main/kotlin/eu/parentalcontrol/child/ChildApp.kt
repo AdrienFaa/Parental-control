@@ -22,6 +22,7 @@ import eu.parentalcontrol.child.detection.CombinedClassifier
 import eu.parentalcontrol.child.detection.KeywordClassifier
 import eu.parentalcontrol.child.detection.LazyTextClassifier
 import eu.parentalcontrol.child.detection.OnDeviceDetector
+import eu.parentalcontrol.child.detection.RepeatedFindingFilter
 import eu.parentalcontrol.core.crypto.EvidenceVault
 import eu.parentalcontrol.core.model.Alert
 import eu.parentalcontrol.child.data.ChildPairing
@@ -140,6 +141,8 @@ class ChildApp : Application(), CaptureSinkProvider {
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.
     private val analysisExecutor = Executors.newSingleThreadExecutor()
 
+    private val repeatedFindings = RepeatedFindingFilter()
+
     /** Alertes produites localement (historique de la session, pour l'écran ou le débogage). */
     val pendingAlerts = mutableListOf<Alert>()
 
@@ -159,6 +162,8 @@ class ChildApp : Application(), CaptureSinkProvider {
             val finding = pipeline.analyze(captured) ?: return@execute
             val candidate = finding.candidate
             if (candidate.category !in settings.categories) return@execute
+            // Même sujet, même texte en 30 min (recherche retapée…) : une seule alerte.
+            if (!repeatedFindings.isNew(finding)) return@execute
             val alert = Alert(
                 id = UUID.randomUUID().toString(),
                 childId = LOCAL_CHILD_ID,

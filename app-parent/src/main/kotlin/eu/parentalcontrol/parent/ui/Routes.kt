@@ -14,6 +14,7 @@ sealed interface Route {
     data class SetupDone(val childId: String) : Route // P18e Tout est prêt
     data class Refused(val childId: String) : Route // P05
     data object Alerts : Route // P06, P07
+    data class AlertBundle(val bundleId: String) : Route // P08b Paquet d'alertes
     data class AlertDetail(val alertId: String, val revealNow: Boolean = false) : Route // P08, P09, P10
     data class Protection(val childId: String) : Route // P11
     data class Chat(val alertId: String) : Route // P16
