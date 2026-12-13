@@ -44,7 +44,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Ramène l'appli au premier plan dès que l'enfant a activé le réglage, pour qu'il n'ait pas à chercher
-     * le chemin du retour. Android l'autorise : le service d'accessibilité de l'appli est alors lié par le système.
+     * le chemin du retour. Android l'autorise en principe (service d'accessibilité lié par le système), mais certaines
+     * versions ou surcouches peuvent le bloquer : l'enfant revient alors lui-même, et onResume relit l'état.
      */
     private val accessibilityObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {

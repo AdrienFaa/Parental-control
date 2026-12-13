@@ -196,7 +196,7 @@ fun PermissionsScreen(notificationsGranted: Boolean, showRestrictedHelp: Boolean
                 "Android affiche un avertissement : il est le même pour toutes les applis. ${Brand.NAME} ne lit le texte que dans " +
                 "WhatsApp, Instagram, Snapchat, TikTok, la recherche de YouTube et la barre d'adresse de ton navigateur.",
         )
-        SmallText("Tu reviens ici tout seul ensuite. Il ne restera que le code de tes parents.")
+        SmallText("Ensuite, il ne restera que le code de tes parents. Si tu désactives ce réglage plus tard, tes parents en seront informés.")
         if (showRestrictedHelp) {
             SmallText(
                 "Si « Protection des messages » est grisé : Paramètres › Applis › ${Brand.NAME} Enfant › menu ⋮ en haut à droite › " +
