@@ -39,8 +39,43 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `ce que l'IA juge seulement « À surveiller » n'est plus signalé`() {
+        val pipeline = DetectionPipeline(TextClassifier { listOf(Detection(AlertCategory.HARASSMENT, Severity.HIGH, "ia")) })
+        assertNull(pipeline.evaluate(captured("t'es vraiment nul, personne ne t'aime")))
+    }
+
+    @Test
+    fun `mal-être, ce que l'IA jugeait « À surveiller » reste signalé, en Grave`() {
+        val pipeline = DetectionPipeline(TextClassifier { listOf(Detection(AlertCategory.SUICIDE_SELF_HARM, Severity.HIGH, "ia")) })
+        val candidate = pipeline.evaluate(captured("je sers à rien, personne me regretterait"))!!
+        assertEquals(AlertCategory.SUICIDE_SELF_HARM, candidate.category)
+        assertEquals(Severity.CRITICAL, candidate.severity)
+    }
+
+    @Test
+    fun `drogues et alcool, l'ancien « À surveiller » est signalé`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        assertEquals(AlertCategory.DRUGS, pipeline.evaluate(captured("hier j'ai pris de la coke"))!!.category)
+        assertEquals(AlertCategory.ALCOHOL, pipeline.evaluate(captured("elle a fini en coma éthylique"))!!.category)
+        assertNull(pipeline.evaluate(captured("tout le monde te déteste")), "harcèlement : seul l'ancien Grave")
+    }
+
+    @Test
+    fun `parler d'une drogue ou de l'alcool sans situation vécue ne déclenche pas les mots-clés`() {
+        val pipeline = DetectionPipeline(KeywordClassifier())
+        listOf(
+            "la cocaïne c'est vraiment dangereux, on l'a vu en SVT",
+            "exposé sur l'ecstasy pour lundi",
+            "t'as vu le reportage sur le coma éthylique ?",
+            "on a cours de SVT sur les drogues demain",
+            "une bière à la soirée de samedi ?",
+            "le film parle d'un dealer à Marseille",
+        ).forEach { assertNull(pipeline.evaluate(captured(it)), it) }
+    }
+
+    @Test
     fun `ignore ce qui est sous le seuil`() {
-        val pipeline = DetectionPipeline(KeywordClassifier(), minSeverity = Severity.HIGH)
+        val pipeline = DetectionPipeline(KeywordClassifier())
         assertNull(pipeline.evaluate(captured("tu veux un joint ?")))
     }
 
@@ -52,10 +87,10 @@ class DetectionPipelineTest {
     private fun browser(text: String) = CapturedText(SourceApp.CHROME, text, now)
 
     @Test
-    fun `une recherche pornographique dans un navigateur donne une alerte À surveiller`() {
+    fun `une recherche pornographique dans un navigateur donne une alerte Grave`() {
         val finding = DetectionPipeline(KeywordClassifier()).analyze(browser("https://www.google.com/search?q=free+porn&client=ms-android"))!!
         assertEquals(AlertCategory.SEXUAL_GROOMING, finding.candidate.category)
-        assertEquals(Severity.HIGH, finding.candidate.severity)
+        assertEquals(Severity.CRITICAL, finding.candidate.severity)
         assertEquals(SourceApp.CHROME, finding.candidate.source)
         // Le message déclencheur gardé est la recherche, pas l'adresse complète.
         assertEquals("Recherche : free porn (google.com)", finding.evidence)

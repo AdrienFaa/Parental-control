@@ -1,6 +1,7 @@
 package eu.parentalcontrol.parent
 
 import android.app.Application
+import eu.parentalcontrol.core.presentation.AlertBundles
 import eu.parentalcontrol.core.presentation.Delivery
 import eu.parentalcontrol.core.presentation.NotificationPolicy
 import eu.parentalcontrol.core.sync.android.PushSupport
@@ -13,7 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 
 /** Câblage manuel de l'appli Parent (pas d'injection de dépendances pour l'instant). */
 class ParentApplication : Application() {
@@ -44,13 +44,14 @@ class ParentApplication : Application() {
                 if (before == null) return@collect // pas de notification pour ce qui existait au lancement
 
                 val known = before.inbox.alerts.map { it.id }.toSet()
-                val deliveries = state.inbox.alerts.filter { it.id !in known }.mapNotNull { alert ->
-                    state.child(alert.childId)?.let { NotificationPolicy.delivery(alert, it.settings, LocalTime.now()) }
+                val fresh = state.inbox.alerts.filter { it.id !in known }.mapNotNull { alert ->
+                    state.child(alert.childId)?.let { alert to NotificationPolicy.delivery(alert, it.settings) }
                 }
-                when {
-                    Delivery.ALERT_NOW in deliveries -> notifier.showUnread(state)
-                    Delivery.SILENT_NOW in deliveries -> notifier.showUnread(state, silent = true)
-                    // EVENING_DIGEST : résumé de 20 h à planifier (WorkManager) avec le transport réel.
+                // Paquets (13/12) : une seule sonnerie par sujet et par enfant en 30 min, puis mise à jour sans bruit.
+                when (AlertBundles.announce(fresh, state.inbox.alerts)) {
+                    AlertBundles.Announce.RING -> notifier.showUnread(state)
+                    AlertBundles.Announce.SILENT_UPDATE -> notifier.showUnread(state, silent = true)
+                    null -> Unit
                 }
 
                 state.chats.values

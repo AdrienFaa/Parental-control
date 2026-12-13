@@ -42,13 +42,14 @@ Le serveur sur votre PC (`server/README.md`) reste utile pour tester avec l'ému
 >
 > **2. Installer l'appli Enfant** (`2-appli-enfant.apk`) sur le téléphone surveillé
 > - Installer comme ci-dessus.
-> - Ouvrir l'appli **MisterCharles Enfant**, saisir le code à 6 chiffres affiché sur le téléphone du parent.
+> - Ouvrir l'appli **MisterCharles Enfant**, lire l'explication et donner son accord.
 >   (Les APK fabriqués avant le 12/12 ajoutaient une 2e icône « Tester l'IA » : c'est un écran de test,
 >   pas l'appli. La nouvelle version la retire.)
-> - Un **nombre de vérification** (12 chiffres) s'affiche sur les deux téléphones. S'ils sont
->   identiques, valider sur le téléphone du parent.
-> - Lire l'explication, donner son accord, puis activer la protection : Android ouvre les réglages
->   d'**Accessibilité** ; choisir l'appli et l'activer.
+> - Donner les deux autorisations, sur un seul écran : les notifications (une petite fenêtre), puis
+>   l'**Accessibilité** (Android ouvre ses réglages ; choisir « Protection des messages » et l'activer).
+>   L'appli revient d'elle-même ensuite.
+> - Saisir enfin le code à 6 chiffres affiché sur le téléphone du parent. Un **nombre de vérification**
+>   (12 chiffres) s'affiche sur les deux téléphones : s'ils sont identiques, valider sur le téléphone du parent.
 > - **Si l'option est grisée** (« paramètre restreint ») : *Paramètres → Applis → appli Enfant →
 >   menu ⋮ en haut à droite → Autoriser les paramètres restreints*, puis recommencer.
 >   Android le demande pour toute appli installée hors du Play Store.

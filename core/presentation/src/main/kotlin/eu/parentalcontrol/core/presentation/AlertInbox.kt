@@ -27,4 +27,24 @@ data class AlertInbox(
     }
 
     fun markSeen(alertId: String) = copy(seen = seen + alertId)
+
+    /** Un paquet est lu quand toutes ses alertes le sont. */
+    fun isSeen(bundle: AlertBundle) = bundle.alerts.all { isSeen(it.id) }
+
+    /** Alertes de l'enfant regroupées en paquets (même sujet, 30 min), du plus récent au plus ancien. */
+    fun bundles(childId: String, settings: MonitoringSettings): List<AlertBundle> = AlertBundles.group(forChild(childId, settings))
+
+    fun unreadBundles(childId: String, settings: MonitoringSettings): List<AlertBundle> =
+        bundles(childId, settings).filterNot { isSeen(it) }
+
+    fun visibleBundles(childId: String, settings: MonitoringSettings, filter: AlertFilter): List<AlertBundle> = when (filter) {
+        AlertFilter.ALL -> bundles(childId, settings)
+        AlertFilter.UNREAD -> unreadBundles(childId, settings)
+    }
+
+    /** Le paquet qui contient cette alerte (paquets calculés avec les réglages de l'enfant). */
+    fun bundleOf(alertId: String, settings: MonitoringSettings): AlertBundle? {
+        val alert = alerts.firstOrNull { it.id == alertId } ?: return null
+        return bundles(alert.childId, settings).firstOrNull { b -> b.alerts.any { it.id == alertId } }
+    }
 }

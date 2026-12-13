@@ -63,6 +63,27 @@ object AlertTexts {
         UNMONITORED_BROWSER -> "Navigateur non surveillé"
     }
 
+    /** « 1 alerte », « 4 alertes » : taille d'un paquet. */
+    fun count(n: Int): String = if (n == 1) "1 alerte" else "$n alertes"
+
+    /** Ce que contient un paquet : « 4 messages repérés », « 2 recherches repérées », « 2 navigateurs installés ». */
+    fun bundleContents(bundle: AlertBundle): String {
+        val n = bundle.size
+        val s = if (n > 1) "s" else ""
+        return when {
+            bundle.category == UNMONITORED_BROWSER -> "$n navigateur$s installé$s"
+            bundle.first.source.isSearch -> "$n recherche$s repérée$s"
+            else -> "$n message$s repéré$s"
+        }
+    }
+
+    /** Ligne d'un paquet ouvert, numérotée dans l'ordre d'arrivée : « Message 1 », « Recherche 2 », « Tor Browser ». */
+    fun bundleItem(alert: Alert, number: Int): String = when {
+        alert.category == UNMONITORED_BROWSER -> alert.appName ?: "Navigateur $number"
+        alert.source.isSearch -> "Recherche $number"
+        else -> "Message $number"
+    }
+
     /** Nature de l'alerte dans la notification développée (visible téléphone déverrouillé). */
     fun nature(category: AlertCategory, source: SourceApp? = null): String = title(category, source)
 

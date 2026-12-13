@@ -64,9 +64,9 @@ class ParentScreenshots {
     private val alerts = listOf(
         a("a1", AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.WHATSAPP, Duration.ofMinutes(12), Direction.OUTGOING),
         a("a2", AlertCategory.SEXUAL_GROOMING, Severity.CRITICAL, SourceApp.SNAPCHAT, Duration.ofHours(15), Direction.INCOMING),
-        a("a3", AlertCategory.HARASSMENT, Severity.HIGH, SourceApp.INSTAGRAM, Duration.ofDays(2), Direction.INCOMING),
-        a("a4", AlertCategory.VIOLENCE_THREATS, Severity.HIGH, SourceApp.TIKTOK, Duration.ofDays(3), Direction.OUTGOING),
-        a("b1", AlertCategory.HARASSMENT, Severity.HIGH, SourceApp.TIKTOK, Duration.ofHours(20), Direction.INCOMING, child = "lea"),
+        a("a3", AlertCategory.HARASSMENT, Severity.CRITICAL, SourceApp.INSTAGRAM, Duration.ofDays(2), Direction.INCOMING),
+        a("a4", AlertCategory.VIOLENCE_THREATS, Severity.CRITICAL, SourceApp.TIKTOK, Duration.ofDays(3), Direction.OUTGOING),
+        a("b1", AlertCategory.HARASSMENT, Severity.CRITICAL, SourceApp.TIKTOK, Duration.ofHours(20), Direction.INCOMING, child = "lea"),
     )
     private val paired = PairingState.Paired(now)
     private val theoChild = FamilyChild(theo, pairing = paired, protection = ProtectionState(true, now, now.minusSeconds(180), now.minus(Duration.ofDays(7))))
@@ -77,6 +77,13 @@ class ParentScreenshots {
         inbox = AlertInbox(alerts, setOf("a3", "a4")),
         chats = mapOf("a1" to ChatRequest("a1", now, ChildReply.MAY_VIEW, now)),
     )
+
+    // Paquet (13/12) : trois alertes « Détresse possible » en 10 minutes, réunies en une seule.
+    private val bundled = listOf(
+        a("a1b", AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.INSTAGRAM, Duration.ofMinutes(7), Direction.OUTGOING),
+        a("a1c", AlertCategory.SUICIDE_SELF_HARM, Severity.CRITICAL, SourceApp.WHATSAPP, Duration.ofMinutes(2), Direction.OUTGOING),
+    )
+    private val bundleState = state.copy(inbox = AlertInbox(alerts + bundled, setOf("a3", "a4")))
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { AppTheme { content() } }
@@ -116,8 +123,6 @@ class ParentScreenshots {
     @Test fun g03c_followDone() = shot("G03c_suivi_termine") { FollowSetupScreen("Matteo", ChildPhone.CHILD_PHONE, true, true, null, {}) }
     @Test fun p18_guideTopics() = shot("P18_guide_sujets") { SettingsGuideScreen(1, theoChild, {}, {}, {}) }
     @Test fun p18a_guideApps() = shot("P18a_guide_applis") { SettingsGuideScreen(2, theoChild, {}, {}, {}) }
-    @Test fun p18b_guideLevel() = shot("P18b_guide_niveau") { SettingsGuideScreen(3, theoChild, {}, {}, {}) }
-    @Test fun p18d_guideNotifications() = shot("P18d_guide_notifications") { SettingsGuideScreen(4, theoChild, {}, {}, {}) }
     @Test fun p18e_done() = shot("P18e_tout_est_pret") { SetupDoneScreen(theoChild) {} }
     @Test fun p05_refused() = shot("P05_refus") { RefusedScreen("Théo", {}, {}) }
     @Test fun p06_list() = shot("P06_alertes") { WithTabs(true) { AlertListScreen(state, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
@@ -125,8 +130,21 @@ class ParentScreenshots {
     @Test fun p07_empty() = shot("P07_liste_vide") {
         WithTabs(true) { AlertListScreen(state.copy(inbox = AlertInbox(alerts, alerts.map { it.id }.toSet())), theoChild, AlertFilter.UNREAD, {}, {}, {}, {}) }
     }
+    @Test fun p06c_listBundle() = shot("P06c_alertes_paquet") { WithTabs(true) { AlertListScreen(bundleState, theoChild, AlertFilter.ALL, {}, {}, {}, {}) } }
+    @Test fun p08c_bundle() = shot("P08c_paquet") {
+        val inbox = bundleState.inbox.markSeen("a1")
+        AlertBundleScreen(inbox.bundleOf("a1", theoChild.settings)!!, theoChild, { inbox.isSeen(it) }, {}, {}, {})
+    }
+    @Test fun p12b_notificationBundle() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val notifier = AlertNotifier(context)
+        val content = AlertNotificationContent.build(
+            bundleState.pairedChildren.map { it.profile to bundleState.inbox.unread(it.profile.id, it.settings) }, now, ZoneId.systemDefault(),
+        )!!
+        render(notifier.shortView(content).apply(context, FrameLayout(context)), "P12d_notification_paquet_courte")
+        render(notifier.expandedView(content).apply(context, FrameLayout(context)), "P12e_notification_paquet_developpee")
+    }
     @Test fun p08_detail() = shot("P08_detail_grave") { AlertDetailScreen(alerts[0], theoChild, false, false, { null }, {}, {}, {}) }
-    @Test fun p08b_detailWatch() = shot("P08b_detail_surveiller") { AlertDetailScreen(alerts[2], theoChild, true, false, { null }, {}, {}, {}) }
     @Test fun p10_message() = shot("P10_message") {
         AlertDetailScreen(alerts[0], theoChild, false, true, { "J'en peux plus, je voudrais que tout s'arrête." }, {}, {}, {})
     }
@@ -134,7 +152,6 @@ class ParentScreenshots {
     @Test fun p13_settings() = shot("P13_reglages") { WithTabs(false) { SettingsScreen(theoChild, {}, {}) } }
     @Test fun p13a_topics() = shot("P13a_sujets") { TopicsScreen(theoChild.settings, {}, {}) }
     @Test fun p13b_apps() = shot("P13b_applis") { AppsScreen(theoChild.settings, {}, {}) }
-    @Test fun p13c_sensitivity() = shot("P13c_sensibilite") { SensitivityScreen(theoChild.settings, {}, {}) }
     @Test fun p13d_notifications() = shot("P13d_notifications") { NotificationSettingsScreen(theoChild, {}, {}, {}) }
     @Test fun p14_childCard() = shot("P14_fiche_enfant") { ChildCardScreen(theoChild, {}, {}) }
     @Test fun p15_help() = shot("P15_aide") { HelpScreen {} }

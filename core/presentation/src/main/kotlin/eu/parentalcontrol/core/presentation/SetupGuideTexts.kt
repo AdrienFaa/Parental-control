@@ -59,18 +59,19 @@ object SetupGuideTexts {
         ChildPhone.THIS_PHONE -> "Vous passerez d'une appli à l'autre. Comptez cinq minutes."
     }
 
+    /** Ordre de l'appli Enfant depuis le 13/12/2026 : accord et autorisations d'abord, code des parents à la fin. */
     fun childSteps(choice: ChildPhone, name: String): List<String> = when (choice) {
         ChildPhone.CHILD_PHONE -> listOf(
-            "Ouvrir $CHILD_APP et saisir le code à 6 chiffres que vous allez afficher.",
+            "Ouvrir $CHILD_APP, lire ce que l'appli voit et ne voit pas, puis donner son accord.",
+            "Accepter les notifications, puis activer $CHILD_APP dans le réglage Accessibilité d'Android, sous « $ACCESSIBILITY_ENTRY ».",
+            "Saisir le code à 6 chiffres que vous allez afficher.",
             "Vérifier avec vous que les deux téléphones affichent les mêmes nombres.",
-            "Lire ce que l'appli voit et ne voit pas, puis donner son accord.",
-            "Activer $CHILD_APP dans le réglage Accessibilité d'Android, sous « $ACCESSIBILITY_ENTRY ».",
         )
         ChildPhone.THIS_PHONE -> listOf(
-            "Ouvrir $CHILD_APP et saisir le code à 6 chiffres que vous allez afficher.",
+            "Ouvrir $CHILD_APP, lire ce que l'appli voit, puis donner l'accord.",
+            "Accepter les notifications, puis activer $CHILD_APP dans le réglage Accessibilité d'Android, sous « $ACCESSIBILITY_ENTRY ».",
+            "Saisir le code à 6 chiffres que vous allez afficher.",
             "Revenir ici et vérifier que les nombres sont les mêmes dans les deux applis.",
-            "Retourner dans $CHILD_APP, lire ce que l'appli voit, puis donner l'accord.",
-            "Activer $CHILD_APP dans le réglage Accessibilité d'Android, sous « $ACCESSIBILITY_ENTRY ».",
         )
     }
 
@@ -81,10 +82,10 @@ object SetupGuideTexts {
     /** Texte de l'écran du code (P04). Pas de scan : il n'existe pas encore dans l'appli Enfant. */
     fun pairBody(choice: ChildPhone, name: String, showQr: Boolean): String = when (choice) {
         ChildPhone.CHILD_PHONE ->
-            if (showQr) "Sur son téléphone, ouvrez l'appli $CHILD_APP et scannez ce code, ou saisissez le code à 6 chiffres."
-            else "Sur le téléphone de $name, ouvrez l'appli $CHILD_APP et saisissez ce code."
+            if (showQr) "Sur son téléphone, une fois l'accord et les autorisations donnés, l'appli $CHILD_APP demande ce code : scannez-le, ou saisissez les 6 chiffres."
+            else "Sur le téléphone de $name, une fois l'accord et les autorisations donnés, l'appli $CHILD_APP demande ce code : saisissez-le."
         ChildPhone.THIS_PHONE ->
-            "Retenez ce code, ouvrez l'appli $CHILD_APP et saisissez-le. Revenez ensuite ici : " +
+            "Retenez ce code. Dans l'appli $CHILD_APP, une fois l'accord et les autorisations donnés, saisissez-le. Revenez ensuite ici : " +
                 "les nombres à vérifier s'afficheront."
     }
 

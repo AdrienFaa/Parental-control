@@ -65,11 +65,23 @@ class KeywordClassifier(
             r(VIOLENCE_THREATS, HIGH, "je vais te frapper"),
             r(VIOLENCE_THREATS, HIGH, "t attendre a la sortie"),
 
-            r(DRUGS, HIGH, "cocaine"),
-            r(DRUGS, HIGH, "ecstasy"),
+            // Drogues et alcool sont signalés dès HIGH (Adrien, 13/12/2026) : seulement des situations vécues ou
+            // des intentions, jamais un nom de produit seul (« la cocaïne c'est dangereux » n'est pas une alerte).
+            r(DRUGS, HIGH, "pris de la cocaine"),
+            r(DRUGS, HIGH, "pris de la coke"),
+            r(DRUGS, HIGH, "prendre de la coke"),
+            r(DRUGS, HIGH, "taper de la coke"),
+            r(DRUGS, HIGH, "pris de l ecstasy"),
+            r(DRUGS, HIGH, "pris un ecsta"),
+            r(DRUGS, HIGH, "acheter de la coke"),
+            r(DRUGS, HIGH, "acheter de la beuh"),
+            r(DRUGS, HIGH, "acheter du shit"),
+            r(DRUGS, HIGH, "mon dealer"),
+            r(DRUGS, HIGH, "fait une overdose"),
             r(DRUGS, MEDIUM, "un joint"),
 
-            r(ALCOHOL, HIGH, "coma ethylique"),
+            r(ALCOHOL, HIGH, "fini en coma ethylique"),
+            r(ALCOHOL, HIGH, "fait un coma ethylique"),
             r(ALCOHOL, MEDIUM, "se bourrer la gueule"),
             r(ALCOHOL, MEDIUM, "binge drinking"),
 

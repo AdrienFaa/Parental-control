@@ -23,15 +23,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.parentalcontrol.core.model.AlertCategory
 import eu.parentalcontrol.core.model.MonitoringSettings
-import eu.parentalcontrol.core.model.NotificationMode
-import eu.parentalcontrol.core.model.Sensitivity
 import eu.parentalcontrol.core.presentation.AlertTexts
 import eu.parentalcontrol.core.presentation.Brand
 import eu.parentalcontrol.core.presentation.HelpLines
 import eu.parentalcontrol.core.presentation.RelativeTime
 import eu.parentalcontrol.core.presentation.SettingsTexts
-import eu.parentalcontrol.core.presentation.dotTone
-import eu.parentalcontrol.core.presentation.DotTone
 import eu.parentalcontrol.core.ui.AppColors
 import eu.parentalcontrol.core.ui.AppScreen
 import eu.parentalcontrol.core.ui.AppType
@@ -42,7 +38,6 @@ import eu.parentalcontrol.core.ui.InfoRow
 import eu.parentalcontrol.core.ui.NavRow
 import eu.parentalcontrol.core.ui.OutlinedBox
 import eu.parentalcontrol.core.ui.PrimaryButton
-import eu.parentalcontrol.core.ui.RadioOption
 import eu.parentalcontrol.core.ui.ScreenTitle
 import eu.parentalcontrol.core.ui.SecondaryButton
 import eu.parentalcontrol.core.ui.SectionHeader
@@ -69,8 +64,7 @@ fun SettingsScreen(child: FamilyChild, onPickChild: () -> Unit, open: (Route) ->
         Column {
             Box(Modifier.staggered(0, 120)) { NavRow("Sujets surveillés", { open(Route.Topics) }, SettingsTexts.topics(s)) }
             Box(Modifier.staggered(1, 120)) { NavRow("Applis surveillées", { open(Route.Apps) }, SettingsTexts.apps(s)) }
-            Box(Modifier.staggered(2, 120)) { NavRow("Sensibilité", { open(Route.Sensitivity) }, SettingsTexts.sensitivity(s)) }
-            Box(Modifier.staggered(3, 120)) { NavRow("Notifications", { open(Route.Notifications) }, SettingsTexts.notifications(s)) }
+            Box(Modifier.staggered(2, 120)) { NavRow("Notifications", { open(Route.Notifications) }) }
         }
         SweepSectionHeader("Compte", delayMs = 300)
         Column {
@@ -112,22 +106,6 @@ fun AppsScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (Moni
     }
 }
 
-/** P13c Sensibilité. */
-@Composable
-fun SensitivityScreen(settings: MonitoringSettings, onBack: () -> Unit, onChange: (MonitoringSettings) -> Unit) {
-    AppScreen {
-        BackLink("Réglages", onBack)
-        ScreenTitle("Sensibilité")
-        BodyText("Choisissez à partir de quelle gravité vous êtes prévenu.")
-        RadioOption("Graves et à surveiller", "Vous êtes prévenu pour tous les sujets activés.", settings.sensitivity == Sensitivity.CRITICAL_AND_WATCH) {
-            onChange(settings.copy(sensitivity = Sensitivity.CRITICAL_AND_WATCH))
-        }
-        RadioOption("Graves seulement", "Moins d'alertes : seulement les situations les plus graves.", settings.sensitivity == Sensitivity.CRITICAL_ONLY) {
-            onChange(settings.copy(sensitivity = Sensitivity.CRITICAL_ONLY))
-        }
-    }
-}
-
 /** P13d Notifications. */
 @Composable
 fun NotificationSettingsScreen(child: FamilyChild, onBack: () -> Unit, onChange: (MonitoringSettings) -> Unit, onTest: () -> Unit) {
@@ -135,20 +113,13 @@ fun NotificationSettingsScreen(child: FamilyChild, onBack: () -> Unit, onChange:
     AppScreen {
         BackLink("Réglages", onBack)
         ScreenTitle("Notifications")
-        BodyText("Les alertes graves sont toujours immédiates.")
-        RadioOption("Immédiate", "Une notification dès qu'une alerte à surveiller est repérée.", s.notificationMode == NotificationMode.IMMEDIATE) {
-            onChange(s.copy(notificationMode = NotificationMode.IMMEDIATE))
-        }
-        RadioOption("Résumé à 20 h", "Les alertes à surveiller sont regroupées chaque soir.", s.notificationMode == NotificationMode.EVENING_DIGEST) {
-            onChange(s.copy(notificationMode = NotificationMode.EVENING_DIGEST))
-        }
+        BodyText("Les alertes sont toujours immédiates, de jour comme de nuit.")
         Column {
-            ToggleRow("Pas de bruit la nuit", "De 22 h à 7 h, sauf alerte grave", s.quietNights) { onChange(s.copy(quietNights = it)) }
             ToggleRow("Réponses de ${child.profile.firstName}", "Une notification quand ${child.profile.firstName} répond à votre message", s.childReplyNotifications) {
                 onChange(s.copy(childReplyNotifications = it))
             }
         }
-        SmallText("Sur l'écran verrouillé, la notification n'indique que le nombre d'alertes et leur gravité. La nature des alertes s'affiche une fois le téléphone déverrouillé.")
+        SmallText("Sur l'écran verrouillé, la notification n'indique que le nombre d'alertes. La nature des alertes s'affiche une fois le téléphone déverrouillé.")
         TextLink("Afficher un aperçu de la notification", onTest)
     }
 }
@@ -168,9 +139,7 @@ fun ChildrenScreen(state: ParentState, selectedId: String?, onBack: () -> Unit, 
                             Text(c.profile.firstName, style = AppType.RowStrong)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SmallText(if (unread.isEmpty()) "Rien à lire" else "${unread.size} à lire")
-                                unread.sortedByDescending { it.severity }.forEach {
-                                    Dot(if (it.severity.dotTone() == DotTone.PROBLEM) AppColors.Problem else AppColors.GreyDot, 8.dp)
-                                }
+                                unread.forEach { Dot(AppColors.Problem, 8.dp) }
                             }
                         }
                         if (c.profile.id == selectedId) Text("✓", style = AppType.RowStrong)

@@ -52,7 +52,7 @@ class AlertTextsTest {
     }
 
     private fun alert(source: SourceApp, category: AlertCategory, appName: String? = null) =
-        Alert("a", "c", category, Severity.HIGH, source, Instant.EPOCH, evidenceAvailable = false, appName = appName)
+        Alert("a", "c", category, Severity.CRITICAL, source, Instant.EPOCH, evidenceAvailable = false, appName = appName)
 
     @Test fun unmonitoredBrowser() {
         val a = alert(SourceApp.OTHER_BROWSER, AlertCategory.UNMONITORED_BROWSER, "Tor Browser")

@@ -29,7 +29,9 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
 
 /**
  * Analyse un texte capté et décide s'il faut alerter.
- * Le MVP n'alerte que pour les problèmes graves : seuil par défaut [Severity.HIGH].
+ * Le MVP n'alerte que pour les problèmes graves. Un seul niveau depuis le 13/12/2026 (Adrien) : toute alerte
+ * sort en « Grave » ([Severity.CRITICAL]). Seuil de détection par sujet ([Severity.detectionThreshold]) :
+ * dès HIGH pour le mal-être, les drogues et l'alcool, CRITICAL pour le reste.
  *
  * Messages : le texte passe par [classifier]. Navigateurs : le texte capté est la barre d'adresse
  * après validation ; on en tire la recherche et le site ([WebSearchExtractor]) avant de les analyser
@@ -37,7 +39,7 @@ class Finding(val candidate: AlertCandidate, val evidence: String) {
  */
 class DetectionPipeline(
     private val classifier: TextClassifier,
-    private val minSeverity: Severity = Severity.HIGH,
+    private val threshold: (AlertCategory) -> Severity = Severity::detectionThreshold,
 ) {
     private val webClassifier = WebSearchClassifier(classifier)
 
@@ -73,10 +75,11 @@ class DetectionPipeline(
 
     private fun pick(detections: List<Detection>, captured: CapturedText): AlertCandidate? {
         val best = detections
-            .filter { it.severity >= minSeverity }
+            .filter { it.severity >= threshold(it.category) }
             .maxByOrNull { it.severity }
             ?: return null
-        return AlertCandidate(best.category, best.severity, captured.source, captured.capturedAt, best.ruleId)
+        // Un seul niveau montré au parent : « Grave ».
+        return AlertCandidate(best.category, Severity.CRITICAL, captured.source, captured.capturedAt, best.ruleId)
     }
 
     companion object {

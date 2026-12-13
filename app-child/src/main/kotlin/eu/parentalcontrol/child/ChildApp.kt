@@ -22,8 +22,10 @@ import eu.parentalcontrol.child.detection.CombinedClassifier
 import eu.parentalcontrol.child.detection.KeywordClassifier
 import eu.parentalcontrol.child.detection.LazyTextClassifier
 import eu.parentalcontrol.child.detection.OnDeviceDetector
+import eu.parentalcontrol.child.detection.RepeatedFindingFilter
 import eu.parentalcontrol.core.crypto.EvidenceVault
 import eu.parentalcontrol.core.model.Alert
+import eu.parentalcontrol.child.data.ChildPairing
 import eu.parentalcontrol.child.data.ChildServices
 import eu.parentalcontrol.child.data.RelayChildRepository
 import eu.parentalcontrol.core.sync.ChildLink
@@ -113,7 +115,7 @@ class ChildApp : Application(), CaptureSinkProvider {
                     id = UUID.randomUUID().toString(),
                     childId = LOCAL_CHILD_ID,
                     category = AlertCategory.UNMONITORED_BROWSER,
-                    severity = Severity.HIGH,
+                    severity = Severity.CRITICAL,
                     source = SourceApp.OTHER_BROWSER,
                     detectedAt = Instant.now(),
                     evidenceAvailable = false,
@@ -139,12 +141,18 @@ class ChildApp : Application(), CaptureSinkProvider {
     // L'analyse ne doit pas tourner sur le thread principal de l'accessibilité.
     private val analysisExecutor = Executors.newSingleThreadExecutor()
 
+    private val repeatedFindings = RepeatedFindingFilter()
+
     /** Alertes produites localement (historique de la session, pour l'écran ou le débogage). */
     val pendingAlerts = mutableListOf<Alert>()
 
     override val captureSink = object : CaptureSink {
-        // Appli désactivée par le parent : le service ne lit même pas l'écran.
-        override fun isWanted(source: SourceApp): Boolean = source in settings().apps
+        // Appli désactivée par le parent, ou téléphone pas encore associé (l'Accessibilité est activée avant
+        // le code des parents) : le service ne lit même pas l'écran.
+        override fun isWanted(source: SourceApp): Boolean {
+            val state = ChildServices.repository(this@ChildApp).state.value
+            return state.pairing == ChildPairing.Paired && source in state.settings.apps
+        }
 
         override fun onTextCaptured(captured: CapturedText) = analysisExecutor.execute {
             // Appli désactivée par le parent pour cet enfant : rien n'est analysé.
@@ -154,6 +162,8 @@ class ChildApp : Application(), CaptureSinkProvider {
             val finding = pipeline.analyze(captured) ?: return@execute
             val candidate = finding.candidate
             if (candidate.category !in settings.categories) return@execute
+            // Même sujet, même texte en 30 min (recherche retapée…) : une seule alerte.
+            if (!repeatedFindings.isNew(finding)) return@execute
             val alert = Alert(
                 id = UUID.randomUUID().toString(),
                 childId = LOCAL_CHILD_ID,

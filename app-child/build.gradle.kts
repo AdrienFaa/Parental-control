@@ -16,8 +16,8 @@ android {
         applicationId = "eu.parentalcontrol.child"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // ONNX Runtime pèse ~25 à 45 Mo par architecture : on garde les téléphones (arm64, arm 32 bits)
         // et l'émulateur (x86_64).
@@ -65,6 +65,10 @@ android {
     // Configuration Firebase (notifications Google seulement), commune aux deux applis : firebase/google-services.json.
     // Fichier absent = pas de notifications Google, l'appli attend ses messages en direct.
     sourceSets.getByName("main").assets.directories.add(rootProject.file("firebase").path)
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -85,9 +89,19 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Test sur appareil/émulateur du prototype IA (workflow « Prototype IA »).
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.junit)
+}
+
+// Les captures d'écran (Robolectric, lourdes) ne tournent que sur demande : SCREENSHOTS_DIR=… ./gradlew :app-child:testDebugUnitTest
+val screenshotsDir: String? = providers.environmentVariable("SCREENSHOTS_DIR").orNull
+tasks.withType<Test>().configureEach {
+    if (screenshotsDir == null) exclude("**/*Screenshots*")
 }

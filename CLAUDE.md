@@ -30,11 +30,11 @@ Dans le MVP :
   (`SettingsTexts.appToggles`, Adrien 13/12/2026) qui les coupe tous ensemble ; une appli désactivée n'est pas analysée. Seule la barre d'adresse est lue (`BrowserAddressBar`), une fois la saisie validée (barre sans focus),
   navigation privée comprise ; jamais le contenu des pages. **Pas de filtre ni de blocage** (ni VPN ni DNS).
   `WebSearchExtractor` tire la recherche et le site de l'adresse ; `WebSearchClassifier` repère la pornographie
-  (termes FR/EN + sites, gravité « À surveiller ») et passe la recherche au détecteur des messages pour le reste.
+  (termes FR/EN + sites, toujours signalée) et passe la recherche au détecteur des messages pour le reste.
   Le message déclencheur gardé est « Recherche : … » ou « Site : … », jamais l'adresse complète.
   **Navigateur non surveillé** : `InstalledBrowsersWatcher` liste les applis qui ouvrent des liens http/https
   (`<queries>` dans le manifeste, **jamais QUERY_ALL_PACKAGES**) au démarrage et à chaque ACTION_PACKAGE_ADDED ;
-  chaque navigateur inconnu est signalé une fois (`UnmonitoredBrowsers`, alerte « À surveiller », `Alert.appName`).
+  chaque navigateur inconnu est signalé une fois (`UnmonitoredBrowsers`, `Alert.appName`).
   Clavier personnalisé prévu plus tard en complément.
 - **Appli Enfant** : installation, consentement, explication claire de ce qui est analysé.
 - **Appli Parent** : profil de l'enfant, liste des alertes (type, gravité, appli, heure),
@@ -125,23 +125,36 @@ Principes :
   événements calmés (`CaptureThrottle`) ; ne jamais réanalyser un texte vu (`RecentTextFilter`) ; en arrière-plan, la synchro
   dort jusqu'au signal FCM (PR 10). Compteurs `ActivityStats` (nombres seulement) dans l'écran debug
   « Tester l'IA ». Mesure : une capture de l'écran Batterie demandée aux testeurs, `docs/test-batterie.md`.
-- Le seuil d'alerte par défaut est `Severity.HIGH` : le MVP ne doit pas noyer le parent sous les alertes.
+- **Plus de niveau affiché, seulement des « alertes »** (Adrien, 13/12/2026) : ni « Grave » ni « À surveiller » à
+  l'écran ; en interne, toute alerte part en `CRITICAL`. Seuil de
+  détection par sujet (`Severity.detectionThreshold`) : mal-être, drogues et alcool dès HIGH, comme avant
+  « Grave » + « À surveiller » ; harcèlement, sexuel, violence, haine CRITICAL seulement ; la pornographie
+  dans les navigateurs et le navigateur non surveillé restent signalés. Plus de réglage
+  « Sensibilité », ni de résumé de 20 h, ni de « Pas de bruit la nuit » : toute alerte est immédiate.
 - Aucun réglage n'est présenté comme « recommandé » (Adrien, 11/12/2026) : tout est coché par défaut, le parent décide.
-- Gravités visibles par le parent (choix d'Adrien du 10/12/2026) : `CRITICAL` = « Grave »,
-  `HIGH` = « À surveiller ». `LOW` et `MEDIUM` restent internes.
+- Aucune gravité visible par le parent (ni pastille, ni « Grave » dans la notification). `LOW`, `MEDIUM` et `HIGH` restent internes
+  au détecteur ; une alerte HIGH venue d'une ancienne appli Enfant est ignorée côté Parent.
 
 ### Écrans et charte (validés par Adrien le 10/12/2026)
 
 - Maquettes : artifact « Maquettes parcours parent et enfant » (numéros P01…P17, C01…C13 repris en commentaire).
 - Très épuré, pas d'aplats de couleur, lignes fines. Gris + turquoise `#11E5D5` (jamais pour du texte),
   encre `#0B2A2A` pour les textes et le bouton principal. **Orange `#FEC000` réservé aux problèmes**
-  (« Grave », protection coupée). « À surveiller » en gris. Couleurs dans `AppColors`.
+  (points des alertes, protection coupée). Couleurs dans `AppColors`.
 - Les écrans ne parlent qu'à `ParentRepository` / `ChildRepository`. Les implémentations `Demo*` simulent le
   réseau ; le transport réel (`core/sync`) se branche derrière sans toucher aux écrans.
+- Installation Enfant (Adrien, 13/12/2026, retour d'un testeur) : explication › accord › **toutes les autorisations sur
+  un seul écran** (notifications puis Accessibilité, retour automatique dans l'appli) › code des parents › vérification.
+  Plus aucune demande après l'association (`baseScreen`). L'accord reste avant l'Accessibilité (Google Play).
+  Avant l'association, le service ne lit rien (`CaptureSink.isWanted`).
 - Chat : demande pré-écrite (`ChatTexts`), deux réponses seulement (`ChildReply`), pas de champ libre.
 - Notification parent : courte = nombre + points par enfant, sans nature (écran verrouillé, `publicVersion`) ;
   développée = nature de chaque alerte. Les alertes graves sont toujours immédiates (`NotificationPolicy`).
 - Le message déclencheur affiché au parent n'est jamais gardé dans l'état : il vit le temps de l'affichage.
+- **Paquets d'alertes** (Adrien, 13/12/2026) : les alertes d'un même enfant sur un même sujet dans les 30 min qui
+  suivent la première forment un paquet (`AlertBundles`) : une seule ligne, une seule sonnerie, puis mise à jour
+  sans bruit. Ouvert (P08b), chaque message se lit un par un. Côté enfant, `RepeatedFindingFilter` ignore le même
+  texte sur le même sujet pendant 30 min (empreintes seulement, jamais le texte).
 - Genre de l'enfant inconnu : formulations neutres (« MisterCharles a identifié… », « en parler ensemble »).
 - Captures : `SCREENSHOTS_DIR=/tmp/captures ./gradlew :app-parent:testDebugUnitTest` (Robolectric, sans émulateur).
 - **V2 (appli Parent seulement, 11/12/2026)** : mêmes écrans, animations ajoutées (`app-parent/.../ui/motion/`).
