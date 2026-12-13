@@ -125,4 +125,13 @@ class AlertBundlesTest {
         assertEquals("4 alertes", AlertTexts.count(4))
         assertEquals("1 alerte", AlertTexts.count(1))
     }
+
+    @Test fun graveAfterLessSevereSameTopicStillRings() {
+        val watch = alert("w", severity = Severity.HIGH, category = AlertCategory.SUICIDE_SELF_HARM, at = min(10))
+        val grave = alert("g", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = NOW)
+        assertEquals(Delivery.ALERT_NOW, AlertBundles.announce(listOf(grave to Delivery.ALERT_NOW), listOf(watch, grave)))
+        // Une 2e alerte grave du même paquet reste silencieuse.
+        val grave2 = alert("g2", severity = Severity.CRITICAL, category = AlertCategory.SUICIDE_SELF_HARM, at = NOW.plusSeconds(60))
+        assertEquals(Delivery.SILENT_NOW, AlertBundles.announce(listOf(grave2 to Delivery.ALERT_NOW), listOf(watch, grave, grave2)))
+    }
 }

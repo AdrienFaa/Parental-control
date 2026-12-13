@@ -71,8 +71,18 @@ object AlertBundles {
             .any { it.id == alert.id }
 
     /**
+     * true si cette alerte est plus grave que toutes celles déjà dans son paquet : une alerte Grave qui
+     * arrive après une alerte moins grave du même sujet doit sonner (les graves sont toujours sonores).
+     */
+    fun raisesSeverity(alert: Alert, all: List<Alert>, window: Duration = WINDOW): Boolean {
+        val bundle = group(all.filter { key(it) == key(alert) && it.id != alert.id } + alert, window)
+            .first { b -> b.alerts.any { it.id == alert.id } }
+        return bundle.alerts.filter { it.id != alert.id }.all { it.severity < alert.severity }
+    }
+
+    /**
      * Comment annoncer les alertes arrivées à une synchro : le téléphone ne sonne que si une alerte
-     * ouvre un nouveau paquet ; une alerte qui s'ajoute à un paquet met la notification à jour sans bruit.
+     * ouvre un nouveau paquet ou en augmente la gravité ; une alerte qui s'ajoute à un paquet met la notification à jour sans bruit.
      *
      * [fresh] : les nouvelles alertes et leur [Delivery] ([NotificationPolicy]) ; [all] : toutes les alertes
      * connues, nouvelles comprises. Renvoie [Delivery.ALERT_NOW], [Delivery.SILENT_NOW] ou null.
@@ -80,7 +90,7 @@ object AlertBundles {
     fun announce(fresh: List<Pair<Alert, Delivery>>, all: List<Alert>): Delivery? {
         val now = fresh.filter { it.second == Delivery.ALERT_NOW || it.second == Delivery.SILENT_NOW }
         if (now.isEmpty()) return null
-        val ringing = now.any { (alert, delivery) -> delivery == Delivery.ALERT_NOW && opensBundle(alert, all) }
+        val ringing = now.any { (alert, delivery) -> delivery == Delivery.ALERT_NOW && (opensBundle(alert, all) || raisesSeverity(alert, all)) }
         return if (ringing) Delivery.ALERT_NOW else Delivery.SILENT_NOW
     }
 }
