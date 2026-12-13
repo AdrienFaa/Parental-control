@@ -33,7 +33,7 @@ import io.ktor.server.routing.routing
 import org.slf4j.LoggerFactory
 
 /** Routes HTTP du relais. Le détail du format est dans core/sync (RelayProtocol.kt). */
-fun Application.relayModule(service: RelayService) {
+fun Application.relayModule(service: RelayService, behindProxy: Boolean = false) {
     val log = LoggerFactory.getLogger("Relais")
     // Contre l'essai de codes en rafale (connexion et appairage).
     val authLimiter = RateLimiter(maxPerMinute = 10)
@@ -58,12 +58,12 @@ fun Application.relayModule(service: RelayService) {
 
         route(RelayProtocol.VERSION_PREFIX) {
             post("/auth/start") {
-                call.limit(authLimiter)
+                call.limit(authLimiter, behindProxy)
                 service.startLogin(call.receive<LoginStartRequest>().email)
                 call.respond(HttpStatusCode.NoContent)
             }
             post("/auth/verify") {
-                call.limit(authLimiter)
+                call.limit(authLimiter, behindProxy)
                 val request = call.receive<LoginVerifyRequest>()
                 call.respond(service.verifyLogin(request.email, request.code, request.identity))
             }
@@ -75,7 +75,7 @@ fun Application.relayModule(service: RelayService) {
                 call.respond(HttpStatusCode.NoContent)
             }
             post("/pairing/claim") {
-                call.limit(claimLimiter)
+                call.limit(claimLimiter, behindProxy)
                 val request = call.receive<ClaimRequest>()
                 call.respond(service.claimInvite(request.code, request.identity))
             }
@@ -111,6 +111,18 @@ fun Application.relayModule(service: RelayService) {
     }
 }
 
-private fun ApplicationCall.limit(limiter: RateLimiter) {
-    if (!limiter.tryAcquire(request.origin.remoteHost)) throw ApiError(429, "Trop de tentatives. Patientez une minute.")
+private fun ApplicationCall.limit(limiter: RateLimiter, behindProxy: Boolean) {
+    val client = clientAddress(request.origin.remoteHost, request.headers["X-Forwarded-For"], behindProxy)
+    if (!limiter.tryAcquire(client)) throw ApiError(429, "Trop de tentatives. Patientez une minute.")
+}
+
+/**
+ * Adresse du téléphone, pour la limite d'essais. Derrière Caddy (serveur Scaleway), toutes les requêtes semblent
+ * venir de Caddy : la limite serait alors commune à tous les utilisateurs. Caddy ajoute l'adresse réelle en
+ * dernier dans X-Forwarded-For ; les valeurs placées avant par le client ne sont pas fiables et sont ignorées.
+ * Sans proxy (PC de développement), l'en-tête est ignoré : un client pourrait l'inventer.
+ */
+internal fun clientAddress(remoteHost: String, forwardedFor: String?, behindProxy: Boolean): String {
+    if (!behindProxy) return remoteHost
+    return forwardedFor?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() } ?: remoteHost
 }

@@ -29,6 +29,10 @@ env:
   REGISTRY_NAMESPACE: relais-${{ github.repository_id }}
   PULL_APP_NAME: relais-lecture-registre
 
+# Jeton GitHub des workflows en lecture seule : aucun workflow n'a à modifier le dépôt.
+permissions:
+  contents: read
+
 jobs:
   scaleway:
     runs-on: ubuntu-latest
@@ -163,6 +167,8 @@ jobs:
             q REGISTRY_PASSWORD "$PULL_KEY"
             # Compte de test (serveur de test uniquement) : code fixe, aucun e-mail envoyé.
             q RELAY_DEMO_LOGIN "test@mistercharles.test:123456"
+            # Derrière Caddy : limite d'essais par adresse réelle du téléphone (X-Forwarded-For posé par Caddy).
+            q RELAY_BEHIND_PROXY "true"
             if [ -n "$SMTP_USER" ]; then
               q SMTP_HOST "${SMTP_HOST:-smtp.gmail.com}"
               q SMTP_PORT "${SMTP_PORT:-587}"

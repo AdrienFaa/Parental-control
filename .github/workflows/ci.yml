@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Jeton GitHub des workflows en lecture seule : aucun workflow n'a à modifier le dépôt.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
